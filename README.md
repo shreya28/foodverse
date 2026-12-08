@@ -224,7 +224,7 @@ redeploys both.
   - `COOKIE_SECURE=true`
   - `ENVIRONMENT=production`
   - `DEMO_LOGIN_ENABLED=true`
-  - `LLM_PROVIDER=none`
+  - `LLM_PROVIDER=gemini,groq`, with `GEMINI_API_KEY` and `GROQ_API_KEY` stored as Secret (free tiers)
   - `DATA_MODE=demo`
 - **Dependencies:** Vercel installs the API's runtime dependencies from `backend/pyproject.toml`, not
   `requirements.txt`. Keep the two lists in sync.

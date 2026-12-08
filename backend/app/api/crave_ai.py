@@ -226,7 +226,7 @@ def send_message(cid: uuid.UUID, body: MessageIn, db: Session = Depends(get_db),
     if result.items:
         facts = [
             {
-                "name": i["name"], "restaurant": i["restaurant"]["name"], "price_inr": i["match"]["effective_price"],
+                "name": i["name"], "restaurant": i["restaurant"]["name"], "cuisine": i["cuisine"], "price_inr": i["match"]["effective_price"],
                 "last_call_deal": bool(i.get("deal")), "open_now": i["availability"]["is_open"],
                 "estimated_calories": (i.get("nutrition") or {}).get("calories"),
                 "estimated_protein_g": (i.get("nutrition") or {}).get("protein_g"), "why": i["match"]["reasons"],
