@@ -60,17 +60,7 @@ for r in (auth, students, food_dna, food_discovery, crave_ai, pocket, nutrition,
 
 
 @app.get("/api/health", tags=["meta"])
-def health(request: Request):
+def health():
     with get_engine().connect() as conn:
         conn.execute(text("select 1"))
-    # TEMPORARY diagnostic (remove after checking proxy IPs): 8-char hashes only, never raw addresses.
-    import hashlib
-
-    def h(v):
-        return hashlib.sha256(v.encode()).hexdigest()[:8] if v else None
-
-    diag = {k: h(request.headers.get(k)) for k in ("x-forwarded-for", "x-real-ip", "x-vercel-forwarded-for")}
-    diag["xff_hops"] = len((request.headers.get("x-forwarded-for") or "").split(",")) if request.headers.get("x-forwarded-for") else 0
-    diag["xff_first"] = h((request.headers.get("x-forwarded-for") or "").split(",")[0].strip())
-    diag["client_host"] = h(request.client.host if request.client else None)
-    return {"status": "ok", "database": "ok", "data_mode": settings.data_mode, "diag": diag}
+    return {"status": "ok", "database": "ok", "data_mode": settings.data_mode}
