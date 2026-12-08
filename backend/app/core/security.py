@@ -99,4 +99,15 @@ chat_limiter = RateLimiter(limit=30, window_seconds=60)
 
 
 def client_key(request: Request) -> str:
+    """The visitor's IP for rate limiting.
+
+    On Vercel, the edge overwrites x-vercel-forwarded-for with the real client address (visitor-supplied
+    values are discarded), and it survives the site's /api rewrite. Checked on the live deployment:
+    direct and proxied requests carry the same address, and a forged X-Forwarded-For is ignored.
+    Elsewhere forwarded headers are not trusted, because anyone can send them.
+    """
+    if get_settings().serverless:
+        forwarded = (request.headers.get("x-vercel-forwarded-for") or "").split(",")[0].strip()
+        if forwarded:
+            return forwarded
     return request.client.host if request.client else "unknown"

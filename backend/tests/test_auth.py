@@ -99,3 +99,25 @@ def test_demo_login_can_be_disabled(anon, monkeypatch):
 
     monkeypatch.setattr(get_settings(), "demo_login_enabled", False)
     assert anon.post("/api/auth/demo").status_code == 404
+
+
+def _req(headers: dict[str, str], host: str = "10.0.0.1"):
+    from starlette.requests import Request
+
+    scope = {"type": "http", "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()], "client": (host, 1234)}
+    return Request(scope)
+
+
+def test_client_key_ignores_forwarded_headers_off_vercel(monkeypatch):
+    from app.core.security import client_key
+
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert client_key(_req({"x-vercel-forwarded-for": "203.0.113.7", "x-forwarded-for": "203.0.113.7"})) == "10.0.0.1"
+
+
+def test_client_key_uses_vercel_client_ip_on_vercel(monkeypatch):
+    from app.core.security import client_key
+
+    monkeypatch.setenv("VERCEL", "1")
+    assert client_key(_req({"x-vercel-forwarded-for": "198.51.100.4, 10.1.1.1"})) == "198.51.100.4"
+    assert client_key(_req({})) == "10.0.0.1"  # header missing: fall back to the socket address

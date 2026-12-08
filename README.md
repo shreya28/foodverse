@@ -236,9 +236,11 @@ redeploys both.
   no email verification and no password reset.
 - The catalogue is seeded demo data. Ratings are simulated, and nutrition values are recipe
   estimates unless marked verified.
-- The rate limiter is in-memory, per function instance. On Vercel it keys on the address the
-  function sees, which has not been checked for whether it is the visitor's real IP. Use a shared
-  store keyed on a trusted client IP before relying on it.
+- The rate limiter keys on the visitor's real IP. On Vercel it uses `x-vercel-forwarded-for`,
+  checked on the live deployment: it is the same direct and through the site's `/api` rewrite, and
+  a forged `X-Forwarded-For` is ignored. Counts are kept in memory for each function instance,
+  though, so with several warm instances the real limit is looser than 10 a minute. Use a shared
+  store (e.g. Redis) if it has to be strict.
 - The Pocket expense list uses real dates and ignores the demo clock. Seeded expenses show as
   manual entries.
 - NutriLens compare silently drops unknown dish IDs.
