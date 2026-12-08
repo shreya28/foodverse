@@ -196,8 +196,7 @@ def status() -> dict:
     if not chain:
         return {"enabled": False, "provider": "rule_based", "notice": None}
     names = [LABELS[p] for p in chain]
-    notice = f"What you type in Crave AI is sent to {' or '.join(names)} to understand it."
-    if "gemini" in chain:
-        notice += " On Google's free tier, Google may use it to improve its products."
-    notice += " Please don't include personal details."
+    notice = f"Messages go to {' or '.join(names)} to be understood"
+    notice += "; Google's free tier may use them to improve its products." if "gemini" in chain else "."
+    notice += " Don't share personal details."
     return {"enabled": True, "provider": " → ".join(names), "notice": notice}

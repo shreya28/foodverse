@@ -55,7 +55,9 @@ backend/   FastAPI · Pydantic v2 · SQLAlchemy 2 · Alembic · PostgreSQL (psyc
    (`LLM_PROVIDER=gemini,groq`, for example), each is tried in order to extract a structured
    `CraveIntent`. Every reply is validated against the schema; a failure (rate limit, timeout,
    invalid JSON) moves to the next provider, and after the last one the rules answer.
-   Only the request text is sent, never account data. When a provider is on, Crave AI shows a
+   Only the request text is sent, never account data. A daily budget (`AI_DAILY_LIMIT` for the
+   site, `AI_VISITOR_DAILY_LIMIT` per visitor, counted in Postgres with visitor IPs stored only as a
+   keyed hash) protects free-tier quotas; past it, answers use the rules and tell the student. When a provider is on, Crave AI shows a
    privacy notice, including that Google's free tier may use prompts to improve its products.
 2. **Hard constraints first**: diet, allergens, dislikes, price cap (from the request, otherwise the
    remaining Pocket budget), open now, and requested spice. Excluded counts are returned in

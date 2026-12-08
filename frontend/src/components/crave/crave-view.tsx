@@ -92,6 +92,7 @@ function AssistantMessage({ m, onOpen, onSend, onChanged, last }: { m: ChatMessa
               )}
             </p>
           )}
+          {meta?.ai_notice && <p className="mt-2 rounded-lg bg-sand-100 px-2.5 py-1.5 text-2xs text-ink-600">{meta.ai_notice}</p>}
         </div>
         {m.recommendations && m.recommendations.length > 0 && (
           <motion.div className="space-y-2.5" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}>
@@ -461,5 +462,5 @@ export function CraveView() {
 function AiNotice() {
   const { data: meta } = useMeta();
   if (!meta?.ai.notice) return null;
-  return <p className="mt-1.5 rounded-xl bg-sand-50/90 px-3 py-1 text-center text-[11px] leading-snug text-ink-500">{meta.ai.notice}</p>;
+  return <p className="mt-1.5 rounded-xl bg-sand-50 px-3 py-1 text-center text-[11px] leading-snug text-ink-500">{meta.ai.notice}</p>;
 }

@@ -418,3 +418,12 @@ class ExperienceBooking(TimestampMixin, Base):
         CheckConstraint("status IN ('confirmed','cancelled')", name="ck_booking_status"),
         Index("ix_bookings_user", "user_id", "booking_date"),
     )
+
+
+class AiUsage(Base):
+    """Crave AI messages answered by an LLM per day, for the site ("all") and per hashed visitor."""
+
+    __tablename__ = "ai_usage"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

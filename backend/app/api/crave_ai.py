@@ -11,17 +11,17 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
 from app.core.errors import AppError, not_found
-from app.core.security import chat_limiter, current_user
+from app.core.security import chat_limiter, client_key, current_user
 from app.integrations import llm_provider
 from app.models import Conversation, ConversationMessage, Expense, FoodItem, Recommendation, RecommendationFeedback, User
-from app.services import budget_engine
+from app.services import ai_quota, budget_engine
 from app.services.availability_engine import resolve_now
 from app.services.catalogue import active_deals, item_availability, saved_ids, serialize_item
 from app.services.intent import CraveIntent, parse_rule_based
@@ -200,15 +200,22 @@ def delete_conversation(cid: uuid.UUID, db: Session = Depends(get_db), user: Use
 
 
 @router.post("/conversations/{cid}/messages", status_code=201)
-def send_message(cid: uuid.UUID, body: MessageIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def send_message(
+    cid: uuid.UUID, body: MessageIn, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
     chat_limiter.check(f"chat:{user.id}")
     conv = _owned_conversation(db, user, cid)
     now = resolve_now(body.at)
     text = body.content.strip()
 
-    # 2. intent: LLM structured output when configured, deterministic rules otherwise
+    # 2. intent: LLM structured output when configured and within today's AI budget, rules otherwise
     engine = "rule_based"
-    intent = llm_provider.extract_intent(text)
+    intent = None
+    ai_limited = None
+    if ai_quota.llm_enabled():
+        ai_limited = ai_quota.try_reserve(db, client_key(request))
+        if ai_limited is None:
+            intent = llm_provider.extract_intent(text)
     if intent is not None:
         engine = "llm"
     else:
@@ -249,6 +256,7 @@ def send_message(cid: uuid.UUID, body: MessageIn, db: Session = Depends(get_db),
         intent=intent.model_dump(),
         meta={
             "engine": engine,
+            "ai_notice": ai_quota.NOTICES[ai_limited] if ai_limited else None,
             "chips": intent.summary_chips(),
             "pipeline": {"considered": result.considered, "excluded": result.excluded, "returned": len(result.items)},
             "context": result.context,

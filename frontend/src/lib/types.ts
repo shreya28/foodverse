@@ -167,6 +167,7 @@ export interface ChatMessage {
   intent?: Record<string, unknown> | null;
   meta?: {
     engine: "llm" | "rule_based";
+    ai_notice?: string | null;
     chips: string[];
     pipeline: { considered: number; excluded: Record<string, number>; returned: number };
     context: { slot: string; slot_label: string; local_time: string; nutrition_priority: string; diet_type: string; allergies: string[]; remaining_today: number | null; remaining_month: number | null; has_budget: boolean };

@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-20b"
+    # Daily AI budget, counted in Crave AI messages (each message makes at most two LLM calls) and
+    # reset at midnight IST. After a limit is reached, answers come from the rule-based engine.
+    ai_daily_limit: int = 200  # whole site
+    ai_visitor_daily_limit: int = 15  # per visitor IP (stored only as a salted hash)
 
     # Recommendation weights: S = wP*P + wB*B + wA*A + wN*N
     weight_preference: float = 0.35
