@@ -12,7 +12,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/50 to-ink-950/10" />
         <div className="relative flex h-full flex-col justify-end p-12 text-white">
           <p className="mb-3 text-2xs font-semibold uppercase tracking-[0.2em] text-brand-300">Pilot · SRMIST Kattankulathur</p>
-          <h2 className="max-w-md font-display text-4xl font-extrabold leading-tight">Your campus. Your cravings. Your budget.</h2>
+          <h2 className="max-w-md font-display text-4xl font-extrabold leading-tight text-white">Your campus. Your cravings. Your budget.</h2>
           <p className="mt-3 max-w-md text-white/75">One smarter food experience that knows what&apos;s open, what you like and what you can afford, right now.</p>
           <ul className="mt-8 grid max-w-lg grid-cols-3 gap-3 text-sm">
             {[
