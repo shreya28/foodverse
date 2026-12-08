@@ -246,6 +246,7 @@ function ContextPanel({ last }: { last?: ChatMessage }) {
             ? "An LLM reads your request. Dishes, prices and availability always come from the catalogue, never from the model."
             : "No AI key is configured, so requests are understood by deterministic rules. Results come from the same catalogue."}
         </p>
+        {meta?.ai.notice && <p className="mt-2">{meta.ai.notice}</p>}
         <p className="mt-2">{meta?.data_source.label}. Prices and availability are demo data.</p>
       </Card>
     </div>
@@ -397,13 +398,14 @@ export function CraveView() {
           <div ref={endRef} />
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(input);
-          }}
-          className="sticky bottom-20 mt-4 flex items-end gap-2 rounded-[24px] border border-sand-200 bg-white p-2 shadow-lift focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15 md:bottom-4"
-        >
+        <div className="sticky bottom-20 mt-4 md:bottom-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(input);
+            }}
+            className="flex items-end gap-2 rounded-[24px] border border-sand-200 bg-white p-2 shadow-lift focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15"
+          >
           <label htmlFor="crave-input" className="sr-only">
             Describe your craving
           </label>
@@ -426,7 +428,9 @@ export function CraveView() {
           <Button type="submit" size="icon" disabled={input.trim().length < 2} loading={send.isPending} aria-label="Send">
             {!send.isPending && <ArrowUp className="size-4" />}
           </Button>
-        </form>
+          </form>
+          <AiNotice />
+        </div>
       </section>
 
       <aside className="hidden xl:block" aria-label="How recommendations work">
@@ -451,4 +455,11 @@ export function CraveView() {
       <FoodDetailModal id={openItem} onClose={() => setOpenItem(null)} />
     </div>
   );
+}
+
+/** Privacy notice under the chat input: shown only when an external AI provider is configured. */
+function AiNotice() {
+  const { data: meta } = useMeta();
+  if (!meta?.ai.notice) return null;
+  return <p className="mt-1.5 rounded-xl bg-sand-50/90 px-3 py-1 text-center text-[11px] leading-snug text-ink-500">{meta.ai.notice}</p>;
 }

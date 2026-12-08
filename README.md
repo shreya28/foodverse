@@ -44,15 +44,19 @@ backend/   FastAPI · Pydantic v2 · SQLAlchemy 2 · Alembic · PostgreSQL (psyc
   app/services/      availability_engine (overnight windows, meal slots, demo clock)
                      intent (rule-based parser) · preference_engine (diet/allergy rules, reasons)
                      budget_engine · recommendation (constraints + ranking) · catalogue
-  app/integrations/  llm_provider (optional Claude, structured output)
+  app/integrations/  llm_provider (optional Gemini / Groq / Claude chain, validated JSON)
                      swiggy_mcp (read-only MCP adapter)
   app/seed.py        demo catalogue + demo student
 ```
 
 ### Recommendation pipeline
 
-1. **Intent**: the rule-based parser always runs. If an LLM is configured, it extracts a
-   structured `CraveIntent`, and any failure falls back to the rules.
+1. **Intent**: the rule-based parser always runs. If LLM providers are configured
+   (`LLM_PROVIDER=gemini,groq`, for example), each is tried in order to extract a structured
+   `CraveIntent`. Every reply is validated against the schema; a failure (rate limit, timeout,
+   invalid JSON) moves to the next provider, and after the last one the rules answer.
+   Only the request text is sent, never account data. When a provider is on, Crave AI shows a
+   privacy notice, including that Google's free tier may use prompts to improve its products.
 2. **Hard constraints first**: diet, allergens, dislikes, price cap (from the request, otherwise the
    remaining Pocket budget), open now, and requested spice. Excluded counts are returned in
    `meta.pipeline.excluded`.
@@ -146,7 +150,8 @@ See [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`]
 | `ALLOWED_ORIGINS` | Frontend origin(s), comma-separated |
 | `COOKIE_SECURE` | `true` in any HTTPS deployment |
 | `DEMO_PASSWORD`, `DEMO_LOGIN_ENABLED` | Demo account and one-click demo |
-| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | Optional Claude integration (`anthropic`); defaults to the rule-based engine |
+| `LLM_PROVIDER` | `none` (default, rule-based) or a fallback chain such as `gemini,groq` |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `LLM_API_KEY` | Keys for Gemini, Groq and Claude (`anthropic`); `*_MODEL` overrides the model |
 | `DATA_MODE`, `SWIGGY_MCP_*` | `demo` (default) or `mcp` |
 | `BACKEND_URL` (frontend) | Where Next.js proxies `/api/*` |
 

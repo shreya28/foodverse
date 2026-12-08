@@ -21,7 +21,7 @@ export function useMe() {
 export function useMeta() {
   return useQuery({
     queryKey: keys.meta,
-    queryFn: () => api.get<{ data_source: DataSource; ai: { enabled: boolean; provider: string }; concept_notice: string }>("/api/meta"),
+    queryFn: () => api.get<{ data_source: DataSource; ai: { enabled: boolean; provider: string; notice: string | null }; concept_notice: string }>("/api/meta"),
     staleTime: Infinity,
   });
 }

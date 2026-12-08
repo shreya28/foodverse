@@ -30,11 +30,17 @@ class Settings(BaseSettings):
     swiggy_mcp_timeout_seconds: float = 8.0
 
     # LLM (optional). Without a key, Crave AI uses the deterministic rule-based engine.
-    llm_provider: Literal["none", "anthropic"] = "none"
-    llm_api_key: str | None = None
-    llm_model: str | None = None
+    # LLM_PROVIDER is one provider or a comma-separated fallback chain, tried in order, e.g.
+    # "gemini,groq". After the last one fails, the rule-based engine answers.
+    llm_provider: str = "none"
+    llm_api_key: str | None = None  # Anthropic key (provider "anthropic")
+    llm_model: str | None = None  # Anthropic model override
     llm_base_url: str | None = None
     llm_timeout_seconds: float = 20.0
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-20b"
 
     # Recommendation weights: S = wP*P + wB*B + wA*A + wN*N
     weight_preference: float = 0.35
@@ -68,8 +74,15 @@ class Settings(BaseSettings):
         return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
 
     @property
+    def llm_chain(self) -> list[str]:
+        """Configured providers that have a key, in fallback order."""
+        keys = {"anthropic": self.llm_api_key, "gemini": self.gemini_api_key, "groq": self.groq_api_key}
+        chain = [p.strip().lower() for p in self.llm_provider.split(",") if p.strip()]
+        return [p for p in chain if keys.get(p)]
+
+    @property
     def llm_enabled(self) -> bool:
-        return self.llm_provider != "none" and bool(self.llm_api_key)
+        return bool(self.llm_chain)
 
     @property
     def mcp_enabled(self) -> bool:
