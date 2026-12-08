@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/*
+ * FoodVerse design tokens.
+ * One vivid orange accent on warm cream and charcoal. Status colours carry meaning only.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --color-brand-50: #fff6ee;
+  --color-brand-100: #fff0e4;
+  --color-brand-200: #ffdcc0;
+  --color-brand-300: #ffbf8f;
+  --color-brand-400: #fe9d54;
+  --color-brand-500: #fc8019;
+  --color-brand-600: #e96920;
+  --color-brand-700: #c25214;
+  --color-brand-800: #9a4214;
+  --color-brand-900: #7c3813;
+
+  --color-cream: #fffdf9;
+  --color-sand-50: #fcf8f3;
+  --color-sand-100: #f7f1ea;
+  --color-sand-200: #f0e7df;
+  --color-sand-300: #e4d8cc;
+
+  --color-ink-300: #b7b9be;
+  --color-ink-400: #92959c;
+  --color-ink-500: #737780;
+  --color-ink-600: #565a63;
+  --color-ink-700: #3d4048;
+  --color-ink-800: #2b2d33;
+  --color-ink-900: #202124;
+  --color-ink-950: #16171a;
+
+  --color-success-50: #ebf7f1;
+  --color-success-600: #16845b;
+  --color-success-700: #0f6a48;
+  --color-warning-50: #fff7e6;
+  --color-warning-600: #b86e00;
+  --color-danger-50: #fdeeee;
+  --color-danger-600: #cf3a3a;
+  --color-info-50: #eef4ff;
+  --color-info-600: #2f5fd0;
+
+  --shadow-soft: 0 1px 2px rgb(32 33 36 / 0.04), 0 4px 16px -4px rgb(32 33 36 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(32 33 36 / 0.04), 0 18px 40px -16px rgb(32 33 36 / 0.18);
+  --shadow-brand: 0 10px 30px -10px rgb(252 128 25 / 0.55);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream text-ink-900 font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight text-ink-900;
+  }
+  ::selection {
+    @apply bg-brand-200 text-ink-900;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-sand-100) 0px, var(--color-sand-50) 160px, var(--color-sand-100) 320px);
+    background-size: 800px 100%;
+    @apply animate-shimmer;
+  }
+  .hero-glow {
+    background:
+      radial-gradient(60% 80% at 85% 10%, rgb(252 128 25 / 0.14), transparent 60%),
+      radial-gradient(50% 60% at 0% 100%, rgb(255 191 143 / 0.18), transparent 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,221 @@
+# Swiggy FoodVerse — concept prototype
+
+> *Your campus. Your cravings. Your budget. One smarter food experience.*
+
+FoodVerse is a full-stack **concept prototype** of a student food platform, piloted around
+**SRMIST Kattankulathur**. It is **not an official or launched Swiggy service**. All restaurants,
+schedules, prices, ratings, deals, Last Call listings and experiences are **seeded demo data** and
+labelled as such in the UI. Nothing can be ordered, paid for or actually reserved.
+
+## Modules
+
+| Route | Module | What it does |
+|---|---|---|
+| `/` | Home | Time-aware picks, AI ask box, budget alert, collections |
+| `/discover` | 24/7 | Filterable catalogue (slot, diet, price, cuisine, open now, protein, deals), URL-driven |
+| `/crave-ai` | Crave AI | Chat recommender: intent → hard constraints → weighted ranking → explained picks |
+| `/food-dna` | Food DNA | 7-step taste onboarding plus an insights dashboard |
+| `/pocket` | Pocket | Monthly/weekly/daily budgets, expenses, alerts, charts, "what can I afford" |
+| `/nutrilens` | NutriLens | Compare 2–4 dishes (calories, macros, ₹ per gram of protein); values are **estimates** |
+| `/last-call` | Last Call | Discounted end-of-day listings with simulated pickup reservations |
+| `/experiences` | Experiences | Group food experiences with simulated bookings |
+| `/orders` | Plans & saved | Reservations, bookings and saved dishes |
+| `/profile` | Profile | Account, password change, about/disclaimer |
+
+### The central demo
+
+At **11:45 PM** the demo student types:
+
+> I want something spicy, under ₹150, and preferably not too unhealthy.
+
+Crave AI returns up to five dishes that are all open at 23:45, priced at ₹150 or less, spice ≥ 3,
+allowed by the student's Food DNA (diet, allergies, dislikes), with at most two per restaurant.
+Each pick shows its reasons and score breakdown. Choosing one can log the amount in Pocket.
+
+## Architecture
+
+```
+frontend/  Next.js 16 (App Router) · TypeScript · Tailwind v4 · Radix · Framer Motion
+           TanStack Query · React Hook Form + Zod · Recharts
+           /api/* is rewritten to the backend, so the browser sees a single origin.
+backend/   FastAPI · Pydantic v2 · SQLAlchemy 2 · Alembic · PostgreSQL (psycopg 3)
+  app/api/           auth, food_discovery, crave_ai, food_dna, pocket, nutrition,
+                     last_call, experiences, students
+  app/services/      availability_engine (overnight windows, meal slots, demo clock)
+                     intent (rule-based parser) · preference_engine (diet/allergy rules, reasons)
+                     budget_engine · recommendation (constraints + ranking) · catalogue
+  app/integrations/  llm_provider (optional Claude, structured output)
+                     swiggy_mcp (read-only MCP adapter)
+  app/seed.py        demo catalogue + demo student
+```
+
+### Recommendation pipeline
+
+1. **Intent**: the rule-based parser always runs. If an LLM is configured, it extracts a
+   structured `CraveIntent`, and any failure falls back to the rules.
+2. **Hard constraints first**: diet, allergens, dislikes, price cap (from the request, otherwise the
+   remaining Pocket budget), open now, and requested spice. Excluded counts are returned in
+   `meta.pipeline.excluded`.
+3. **Score** each remaining dish:
+   `S = 0.35·P + 0.25·B + 0.20·A + 0.20·N` (preference, budget fit, availability, nutrition).
+   The weights are configurable through `WEIGHT_*`.
+4. **Diversify** so no restaurant has more than two picks, then **explain** with template reasons.
+   The LLM may phrase the explanation, but it only receives catalogue facts. Names, prices and
+   nutrition always come from the database and are never generated.
+
+### Security
+
+- Passwords are hashed with argon2. The JWT sits in an httpOnly, SameSite cookie (`fv_session`),
+  and a `token_version` revokes sessions on logout and password change.
+- An origin check on unsafe methods (CSRF) returns 403 `bad_origin`. Login and chat are
+  rate-limited.
+- Every row is scoped to its owner; other users get 404.
+- All secrets come from environment variables, and nothing is hard-coded.
+- One-click demo sign-in (`POST /api/auth/demo`) is off unless `DEMO_LOGIN_ENABLED=true`, and no
+  password is sent to the browser. The demo account's password cannot be changed, and logging it
+  out does not revoke other demo sessions.
+
+## Local setup
+
+Prerequisites: Python 3.12+, Node 20+, PostgreSQL 15+.
+
+### 1. Database
+
+Any PostgreSQL works. Create a user and two databases: one for the app and a **separate** one for
+tests, which wipe their database.
+
+```sql
+CREATE USER foodverse WITH PASSWORD '<choose-one>';
+CREATE DATABASE foodverse OWNER foodverse;
+CREATE DATABASE foodverse_test OWNER foodverse;
+```
+
+To keep FoodVerse isolated from other projects, you can run a private cluster on port 5433:
+
+```bash
+initdb -D .pgdata -U postgres
+pg_ctl -D .pgdata -o "-p 5433" -l .pgdata/server.log start
+```
+
+### 2. Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/activate            # Windows;  source .venv/bin/activate on macOS/Linux
+pip install -r requirements.txt
+cp .env.example .env              # then fill in DATABASE_URL, JWT_SECRET, DEMO_PASSWORD …
+alembic upgrade head
+python -m app.seed                # add --reset to wipe and reseed
+uvicorn app.main:app --reload --port 8000
+```
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local        # BACKEND_URL=http://127.0.0.1:8000
+npm run dev                       # http://localhost:3000
+```
+
+If port 3000 is busy, run `npx next dev -p 3100` and add `http://localhost:3100` to the backend's
+`ALLOWED_ORIGINS`.
+
+### Demo account
+
+- Email: `demo.student@example.com`
+- Password: whatever you set as `DEMO_PASSWORD`.
+- With `DEMO_LOGIN_ENABLED=true`, the login page shows a one-click **Try the demo** button.
+- The demo student is fictional sample data: a vegetarian SRMIST student with a Food DNA, budget and
+  a few expenses.
+
+### Demo clock
+
+The clock pill in the header simulates any time of day, such as 23:45. It is stored in the browser
+(`localStorage["fv-demo-clock"]`) and sent as `at=HH:MM`. Every availability decision uses it.
+
+## Environment variables
+
+See [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example).
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL`, `TEST_DATABASE_URL` | App and test databases. Tests refuse to run if they are equal. |
+| `JWT_SECRET` | 32+ random characters |
+| `ALLOWED_ORIGINS` | Frontend origin(s), comma-separated |
+| `COOKIE_SECURE` | `true` in any HTTPS deployment |
+| `DEMO_PASSWORD`, `DEMO_LOGIN_ENABLED` | Demo account and one-click demo |
+| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | Optional Claude integration (`anthropic`); defaults to the rule-based engine |
+| `DATA_MODE`, `SWIGGY_MCP_*` | `demo` (default) or `mcp` |
+| `BACKEND_URL` (frontend) | Where Next.js proxies `/api/*` |
+
+## Swiggy MCP
+
+`backend/app/integrations/swiggy_mcp.py` is a **read-only** MCP client. It speaks streamable-HTTP
+JSON-RPC to the Swiggy Builders Club servers (`/food`, `/im`, `/dineout`, `/scenes`).
+
+- It is based on the public Builders Club docs. Access uses OAuth 2.1 with PKCE, and there is no
+  static API key, so you must supply an approved user access token as `SWIGGY_MCP_ACCESS_TOKEN`.
+- Per-tool argument schemas are not published, so the adapter calls `tools/list` and only sends
+  arguments that appear in each tool's `inputSchema`.
+- Only documented discovery tools are allow-listed. Carts, ordering and payments are deliberately
+  not implemented.
+- **Current limitation:** with `DATA_MODE=mcp` the adapter is configured and `search_food()` is
+  available, but recommendations still rank the seeded catalogue. The UI says "Demo data (Swiggy MCP
+  configured)" and does not claim live results. Mapping MCP results into the catalogue schema is
+  future work.
+
+## Tests
+
+```bash
+# Backend: 49 tests (auth/security, engines, ranking + Crave AI, all modules). Needs TEST_DATABASE_URL.
+cd backend && python -m pytest -q
+
+# Frontend unit tests (Vitest + Testing Library), types and lint
+cd frontend && npm test && npm run typecheck && npm run lint
+
+# End-to-end (Playwright, desktop + Pixel 7). Backend and frontend must be running, demo login enabled.
+cd frontend && npx playwright install chromium     # or reuse an installed browser:
+PW_CHANNEL=msedge E2E_BASE_URL=http://localhost:3000 npx playwright test
+```
+
+Last local run (8 December 2026):
+
+| Suite | Result |
+|---|---|
+| pytest | 49 passed |
+| Vitest | 8 passed |
+| Playwright (Edge) | 6 passed |
+| tsc and ESLint | clean |
+
+The E2E suite covers:
+- the unauthenticated redirect;
+- the full 11:45 PM spicy-under-₹150 flow through to "Your pick";
+- that every module page renders on desktop and mobile.
+
+## Deployment (suggested, not yet tried)
+
+- **Database:** Neon or any managed Postgres. Run `alembic upgrade head`. Seed only if this is a
+  demo deployment.
+- **Backend:** Render or Railway, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+  Set `ENVIRONMENT=production` and `COOKIE_SECURE=true`, plus a fresh `JWT_SECRET` and
+  `ALLOWED_ORIGINS=<frontend URL>`. The seed script refuses to run in production.
+- **Frontend:** Vercel, with `BACKEND_URL=<backend URL>`. Requests stay same-origin through the
+  Next.js rewrite, so the session cookie works without third-party cookies.
+
+## Known limitations
+
+- This is a concept prototype, not production-ready. There is no load testing, no security audit,
+  no email verification and no password reset.
+- The catalogue is seeded demo data. Ratings are simulated, and nutrition values are recipe
+  estimates unless marked verified.
+- The rate limiter is in-memory, per process. Use Redis or similar before running multiple
+  instances.
+- The Pocket expense list uses real dates and ignores the demo clock. Seeded expenses show as
+  manual entries.
+- NutriLens compare silently drops unknown dish IDs.
+- Experiences log only the per-person share to Pocket.
+- Swiggy MCP results are not yet merged into recommendations (see above).
+- Food photos are Unsplash stock images chosen to match each dish type. They are not photos of the
+  actual dishes.
