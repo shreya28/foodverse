@@ -81,3 +81,12 @@ export function errorMessage(e: unknown): string {
   }
   return "Something went wrong. Please try again.";
 }
+
+/**
+ * Full page navigation for sign-in and sign-out. The client router caches prefetched routes,
+ * including the proxy's "not signed in -> /login" redirect, so a soft navigation right after the
+ * session changes can land on stale results. A real page load starts clean.
+ */
+export function navigateAfterAuthChange(url: string): void {
+  window.location.replace(url);
+}

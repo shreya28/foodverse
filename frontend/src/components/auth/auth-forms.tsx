@@ -5,11 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { api, ApiError, errorMessage } from "@/lib/api";
+import { api, ApiError, errorMessage, navigateAfterAuthChange } from "@/lib/api";
 import { keys, useMe } from "@/lib/queries";
 import type { User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,6 @@ const loginSchema = z.object({
 });
 
 export function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -57,13 +56,12 @@ export function LoginForm() {
 
   // Already signed in with a valid session: skip the form.
   useEffect(() => {
-    if (existing) router.replace(safeNext(params.get("next"), "/"));
-  }, [existing, router, params]);
+    if (existing) navigateAfterAuthChange(safeNext(params.get("next"), "/"));
+  }, [existing, params]);
 
   function done(user: User) {
     qc.setQueryData(keys.me, user);
-    router.replace(user.onboarding_completed ? safeNext(params.get("next"), "/") : "/food-dna?onboarding=1");
-    router.refresh();
+    navigateAfterAuthChange(user.onboarding_completed ? safeNext(params.get("next"), "/") : "/food-dna?onboarding=1");
   }
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -138,7 +136,6 @@ const signupSchema = z
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match." });
 
 export function SignupForm() {
-  const router = useRouter();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof signupSchema>>({ resolver: zodResolver(signupSchema), defaultValues: { full_name: "", email: "", password: "", confirm: "" } });
@@ -149,8 +146,7 @@ export function SignupForm() {
     try {
       const { user } = await api.post<{ user: User }>("/api/auth/register", { full_name, email, password });
       qc.setQueryData(keys.me, user);
-      router.replace("/food-dna?onboarding=1");
-      router.refresh();
+      navigateAfterAuthChange("/food-dna?onboarding=1");
     } catch (e) {
       setError(errorMessage(e));
     }

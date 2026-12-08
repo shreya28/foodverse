@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu as DM } from "radix-ui";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, navigateAfterAuthChange } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { useMe, useMeta } from "@/lib/queries";
 import { useMounted } from "@/lib/use-mounted";
@@ -32,7 +32,6 @@ export function Logo({ className }: { className?: string }) {
 
 function UserMenu() {
   const { data: me } = useMe();
-  const router = useRouter();
   const qc = useQueryClient();
   const initials = (me?.full_name ?? "")
     .split(" ")
@@ -46,7 +45,7 @@ function UserMenu() {
       await api.post("/api/auth/logout");
     } finally {
       qc.clear();
-      router.replace("/login");
+      navigateAfterAuthChange("/login");
     }
   }
 
