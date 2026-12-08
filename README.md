@@ -194,15 +194,41 @@ The E2E suite covers:
 - the full 11:45 PM spicy-under-₹150 flow through to "Your pick";
 - that every module page renders on desktop and mobile.
 
-## Deployment (suggested, not yet tried)
+## Deployment (Vercel + Neon)
 
-- **Database:** Neon or any managed Postgres. Run `alembic upgrade head`. Seed only if this is a
-  demo deployment.
-- **Backend:** Render or Railway, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-  Set `ENVIRONMENT=production` and `COOKIE_SECURE=true`, plus a fresh `JWT_SECRET` and
-  `ALLOWED_ORIGINS=<frontend URL>`. The seed script refuses to run in production.
-- **Frontend:** Vercel, with `BACKEND_URL=<backend URL>`. Requests stay same-origin through the
-  Next.js rewrite, so the session cookie works without third-party cookies.
+The prototype runs as two Vercel projects built from this repository. Every push to `main`
+redeploys both.
+
+| Project | Root | What it is |
+|---|---|---|
+| `foodverse` | `frontend/` | Next.js site. `BACKEND_URL` points at the API, and `/api/*` is rewritten there, so cookies stay same-origin. |
+| `foodverse-api` | `backend/` | FastAPI on Vercel Functions (`sin1`), detected from `app/main.py`. |
+
+- **Database:** Neon Postgres in Singapore, connected to `foodverse-api` through the Vercel
+  Marketplace. It provides `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
+- **Build step:** `backend/pyproject.toml` sets `[tool.vercel.scripts] build = "python -m app.deploy_build"`.
+  - It runs only for production builds.
+  - It applies Alembic migrations over the unpooled connection, then seeds the demo catalogue and
+    demo student if they are missing.
+  - It is idempotent and never prints connection strings.
+- **Runtime on Vercel:** SQLAlchemy uses `NullPool` with server-side prepared statements off, so
+  Neon's pooler manages connections.
+- **API settings:**
+  - `JWT_SECRET` (sensitive)
+  - `ALLOWED_ORIGINS=https://<site domain>`
+  - `COOKIE_SECURE=true`
+  - `ENVIRONMENT=production`
+  - `DEMO_LOGIN_ENABLED=true`
+  - `LLM_PROVIDER=none`
+  - `DATA_MODE=demo`
+- **Dependencies:** Vercel installs the API's runtime dependencies from `backend/pyproject.toml`, not
+  `requirements.txt`. Keep the two lists in sync.
+- **Access:** both projects have Vercel Authentication switched off, so the site is public and
+  anyone can use the one-click demo account. It holds sample data only.
+- **Running E2E against a deployment:** set `E2E_BASE_URL=https://<site domain>`.
+  - On Windows inside OneDrive, Files On-Demand can turn `e2e/*.spec.ts` into placeholders that
+    Playwright skips ("No tests found").
+  - Mark the folder "Always keep on this device", or run from a copy outside OneDrive.
 
 ## Known limitations
 
@@ -210,8 +236,9 @@ The E2E suite covers:
   no email verification and no password reset.
 - The catalogue is seeded demo data. Ratings are simulated, and nutrition values are recipe
   estimates unless marked verified.
-- The rate limiter is in-memory, per process. Use Redis or similar before running multiple
-  instances.
+- The rate limiter is in-memory, per function instance. On Vercel it keys on the address the
+  function sees, which has not been checked for whether it is the visitor's real IP. Use a shared
+  store keyed on a trusted client IP before relying on it.
 - The Pocket expense list uses real dates and ignores the demo clock. Seeded expenses show as
   manual entries.
 - NutriLens compare silently drops unknown dish IDs.
