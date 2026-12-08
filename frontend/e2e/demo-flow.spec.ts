@@ -20,8 +20,9 @@ test.describe("central demo flow", () => {
     await input.press("Enter");
 
     const chat = page.getByRole("region", { name: "Crave AI chat" });
-    await expect(chat.getByText(/spicy picks within ₹150/)).toBeVisible();
-    await expect(chat.getByText("Spicy", { exact: true }).first()).toBeVisible();
+    // The reply's wording comes from the LLM when one is configured, so assert on the structured
+    // result (intent chips, prices, choice flow) rather than on the exact text.
+    await expect(chat.getByText("Spicy", { exact: true }).first()).toBeVisible({ timeout: 45_000 });
     await expect(chat.getByText("Under ₹150", { exact: true }).first()).toBeVisible();
 
     const choose = chat.getByRole("button", { name: "Choose" });
