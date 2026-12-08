@@ -2,6 +2,7 @@ from collections.abc import Iterator
 
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -19,7 +20,13 @@ def configure(url: str | None = None) -> Engine:
     global _engine, _factory
     if _engine is not None:
         _engine.dispose()
-    _engine = create_engine(url or get_settings().database_url, pool_pre_ping=True)
+    s = get_settings()
+    if s.serverless:
+        # Short-lived function instances: let the provider's pooler (e.g. Neon PgBouncer) hold
+        # connections, and turn off server-side prepared statements, which transaction pooling can break.
+        _engine = create_engine(url or s.database_url, poolclass=NullPool, connect_args={"prepare_threshold": None})
+    else:
+        _engine = create_engine(url or s.database_url, pool_pre_ping=True)
     _factory = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
     return _engine
 

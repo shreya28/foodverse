@@ -1,7 +1,9 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+import os
+
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,6 +46,22 @@ class Settings(BaseSettings):
     # One-click demo sign-in (no password in the browser). Keep off for any public deployment
     # unless the demo account holds only sample data.
     demo_login_enabled: bool = False
+
+    @field_validator("database_url", "test_database_url")
+    @classmethod
+    def _psycopg_scheme(cls, v: str | None) -> str | None:
+        """Hosted Postgres (Neon, Vercel Marketplace) hands out postgres:// URLs; SQLAlchemy needs the driver."""
+        if not v:
+            return v
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
+
+    @property
+    def serverless(self) -> bool:
+        """True on Vercel Functions, where instances come and go and the database sits behind a pooler."""
+        return bool(os.environ.get("VERCEL"))
 
     @property
     def origins(self) -> list[str]:
