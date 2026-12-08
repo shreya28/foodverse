@@ -22,9 +22,9 @@ export function BookingList() {
   });
   const [cancelling, setCancelling] = useState<Booking | null>(null);
   const cancel = useMutation({
-    mutationFn: (id: string) => api.post(`/api/experiences/bookings/${id}/cancel`),
-    onSuccess: () => {
-      toast.success("Booking cancelled");
+    mutationFn: (id: string) => api.post<{ refund_note: string | null }>(`/api/experiences/bookings/${id}/cancel`),
+    onSuccess: (r) => {
+      toast.success("Booking cancelled", r.refund_note ? { description: r.refund_note } : undefined);
       qc.invalidateQueries({ predicate: (q) => ["experiences", "orders", "pocket", "dashboard"].includes(String(q.queryKey[0])) });
       setCancelling(null);
     },

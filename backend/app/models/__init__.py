@@ -360,7 +360,7 @@ class SurplusReservation(TimestampMixin, Base):
     listing: Mapped[SurplusListing] = relationship()
     __table_args__ = (
         CheckConstraint("quantity BETWEEN 1 AND 5", name="ck_reservation_qty"),
-        CheckConstraint("status IN ('reserved','collected','cancelled')", name="ck_reservation_status"),
+        CheckConstraint("status IN ('pending_payment','reserved','collected','cancelled')", name="ck_reservation_status"),
         Index("ix_reservations_listing_status", "listing_id", "status"),
         Index("ix_reservations_user", "user_id", "created_at"),
     )
@@ -415,7 +415,7 @@ class ExperienceBooking(TimestampMixin, Base):
     experience: Mapped[Experience] = relationship()
     __table_args__ = (
         CheckConstraint("group_size BETWEEN 1 AND 30", name="ck_booking_group"),
-        CheckConstraint("status IN ('confirmed','cancelled')", name="ck_booking_status"),
+        CheckConstraint("status IN ('pending_payment','confirmed','cancelled')", name="ck_booking_status"),
         Index("ix_bookings_user", "user_id", "booking_date"),
     )
 
@@ -427,3 +427,24 @@ class AiUsage(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     key: Mapped[str] = mapped_column(String(80), primary_key=True)
     count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Payment(TimestampMixin, Base):
+    """A Razorpay (test mode) order for an experience booking or a Last Call reservation."""
+
+    __tablename__ = "payments"
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(30), nullable=False)
+    ref_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    amount_paise: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="INR")
+    log_expense: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    razorpay_order_id: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="created")
+    __table_args__ = (
+        CheckConstraint("amount_paise > 0", name="ck_payment_amount"),
+        CheckConstraint("purpose IN ('experience_booking','last_call_reservation')", name="ck_payment_purpose"),
+        CheckConstraint("status IN ('created','paid','cancelled')", name="ck_payment_status"),
+    )

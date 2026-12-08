@@ -12,10 +12,12 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.database import get_db
 from app.core.errors import AppError, not_found
 from app.core.security import current_user
+from app.integrations import razorpay
 from app.models import Expense, SurplusListing, SurplusReservation, User
 from app.services.budget_engine import money
 from app.services.availability_engine import resolve_now, tz
-from app.services.catalogue import reserved_quantities, roll_demo_inventory
+from app.services import payments
+from app.services.catalogue import active_reservation, reserved_quantities, roll_demo_inventory
 
 router = APIRouter(prefix="/api/last-call", tags=["last-call"])
 
@@ -134,25 +136,33 @@ def reserve(lid: uuid.UUID, body: ReserveIn, db: Session = Depends(get_db), user
         raise AppError(409, "listing_closed", "This deal is no longer available.")
     if state == "sold_out" or reserved + body.quantity > l.quantity_total:
         raise AppError(409, "insufficient_quantity", f"Only {max(0, l.quantity_total - reserved)} left. Try a smaller quantity.")
-    mine = db.scalar(select(func.coalesce(func.sum(SurplusReservation.quantity), 0)).where(SurplusReservation.listing_id == l.id, SurplusReservation.user_id == user.id, SurplusReservation.status == "reserved")) or 0
+    mine = db.scalar(select(func.coalesce(func.sum(SurplusReservation.quantity), 0)).where(SurplusReservation.listing_id == l.id, SurplusReservation.user_id == user.id, active_reservation())) or 0
     if mine + body.quantity > MAX_ACTIVE_PER_LISTING:
         raise AppError(409, "limit_reached", f"You can hold up to {MAX_ACTIVE_PER_LISTING} portions of one deal, so more students get a share.")
-    r = SurplusReservation(listing_id=l.id, user_id=user.id, quantity=body.quantity, unit_price=l.discounted_price, pickup_code=f"LC-{secrets.randbelow(9000) + 1000}")
+    pay = razorpay.enabled()
+    r = SurplusReservation(
+        listing_id=l.id, user_id=user.id, quantity=body.quantity, unit_price=l.discounted_price,
+        pickup_code=f"LC-{secrets.randbelow(9000) + 1000}", status="pending_payment" if pay else "reserved",
+    )
     db.add(r)
     db.flush()
-    if body.log_expense:
+    checkout = None
+    if pay:
+        # Stock is held for a few minutes while the student pays; Pocket logs the spend once paid.
+        checkout = payments.start(db, user, "last_call_reservation", r.id, Decimal(l.discounted_price) * body.quantity, f"Last Call: {l.title}", body.log_expense)
+    elif body.log_expense:
         db.add(Expense(user_id=user.id, amount=Decimal(l.discounted_price) * body.quantity, category="last_call", note=f"{l.title} (Last Call, demo)", spent_at=now, source="last_call", food_item_id=l.food_item_id, source_ref=r.id))
     db.commit()
     db.refresh(r)
     r = db.scalar(select(SurplusReservation).where(SurplusReservation.id == r.id).options(selectinload(SurplusReservation.listing).selectinload(SurplusListing.restaurant)))
-    return {"reservation": reservation_payload(r, now)}
+    return {"reservation": reservation_payload(r, now), "payment": checkout}
 
 
 @router.get("/reservations")
 def my_reservations(db: Session = Depends(get_db), user: User = Depends(current_user)):
     now = resolve_now()
     rows = db.scalars(
-        select(SurplusReservation).where(SurplusReservation.user_id == user.id)
+        select(SurplusReservation).where(SurplusReservation.user_id == user.id, SurplusReservation.status != "pending_payment")
         .options(selectinload(SurplusReservation.listing).selectinload(SurplusListing.restaurant))
         .order_by(SurplusReservation.created_at.desc())
     )
@@ -170,4 +180,4 @@ def cancel(rid: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(c
     # Undo the matching Pocket spend, if it was logged.
     db.execute(delete(Expense).where(Expense.user_id == user.id, Expense.source_ref == r.id))
     db.commit()
-    return {"reservation": reservation_payload(r, resolve_now())}
+    return {"reservation": reservation_payload(r, resolve_now()), "refund_note": payments.REFUND_NOTE if payments.was_paid(db, r.id) else None}

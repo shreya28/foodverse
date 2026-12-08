@@ -157,6 +157,30 @@ See [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`]
 | `DATA_MODE`, `SWIGGY_MCP_*` | `demo` (default) or `mcp` |
 | `BACKEND_URL` (frontend) | Where Next.js proxies `/api/*` |
 
+## Payments (Razorpay test mode)
+
+Experience bookings and Last Call reservations can go through **Razorpay Standard Checkout in test
+mode**. No real money moves: test cards and test UPI only. Live keys (`rzp_live_…`) are refused in
+code, because every listing is demo data. Without keys, both flows confirm instantly as before.
+
+1. The API creates the booking or reservation as `pending_payment` plus a Razorpay order
+   (Orders API, amount in paise). An unpaid Last Call reservation holds stock for
+   `PAYMENT_HOLD_MINUTES`.
+2. The browser opens Checkout with that `order_id`.
+3. `POST /api/payments/verify` checks `HMAC-SHA256(order_id|payment_id, key secret)` before
+   confirming. Closing Checkout calls `/api/payments/{order_id}/cancel`, which releases the hold.
+4. Optional: `POST /api/payments/webhook` (`payment.captured`, `order.paid`) confirms payments whose
+   tab closed early. It is authenticated by `X-Razorpay-Signature`, so it is exempt from the
+   browser-origin check. Fulfilment is idempotent.
+
+Pocket logs the spend only after payment. Cancelling a paid booking notes that no refund is needed,
+because test payments move no money.
+
+| Variable | Purpose |
+|---|---|
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Test keys (`rzp_test_…`). The secret never reaches the browser. |
+| `RAZORPAY_WEBHOOK_SECRET` | Optional; enables the webhook |
+
 ## Swiggy MCP
 
 `backend/app/integrations/swiggy_mcp.py` is a **read-only** MCP client. It speaks streamable-HTTP

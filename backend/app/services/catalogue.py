@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
@@ -28,10 +28,20 @@ def load_items(db: Session) -> list[FoodItem]:
     )
 
 
+def active_reservation():
+    """Reservations that hold stock: paid/confirmed ones, plus unpaid ones still inside the payment hold."""
+    from app.services.payments import hold_cutoff
+
+    return or_(
+        SurplusReservation.status.in_(("reserved", "collected")),
+        and_(SurplusReservation.status == "pending_payment", SurplusReservation.created_at >= hold_cutoff()),
+    )
+
+
 def reserved_quantities(db: Session, listing_ids: list[uuid.UUID] | None = None) -> dict[uuid.UUID, int]:
     q = (
         select(SurplusReservation.listing_id, func.coalesce(func.sum(SurplusReservation.quantity), 0))
-        .where(SurplusReservation.status != "cancelled")
+        .where(active_reservation())
         .group_by(SurplusReservation.listing_id)
     )
     if listing_ids is not None:

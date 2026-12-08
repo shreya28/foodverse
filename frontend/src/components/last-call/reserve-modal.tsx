@@ -10,6 +10,8 @@ import { Modal } from "@/components/ui/dialog";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Badge, Skeleton } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api";
+import { usePaymentsEnabled } from "@/lib/queries";
+import { type Checkout, payWithRazorpay } from "@/lib/razorpay";
 import { rupees, timeLabel } from "@/lib/format";
 import type { Listing, Reservation } from "@/lib/types";
 
@@ -33,6 +35,7 @@ function ReserveBody({ listing, onClose }: { listing: Listing; onClose: () => vo
   const [qty, setQty] = useState(1);
   const [logExpense, setLogExpense] = useState(true);
   const [done, setDone] = useState<Reservation | null>(null);
+  const paymentsOn = usePaymentsEnabled();
 
   const detail = useQuery({
     queryKey: ["last-call", "listing", listing.id],
@@ -43,12 +46,22 @@ function ReserveBody({ listing, onClose }: { listing: Listing; onClose: () => vo
   const max = Math.max(0, Math.min(l.remaining, PER_USER_CAP - mine, 3));
 
   const reserve = useMutation({
-    mutationFn: () => api.post<{ reservation: Reservation }>(`/api/last-call/listings/${listing.id}/reserve`, { quantity: qty, log_expense: logExpense }).then((r) => r.reservation),
-    onSuccess: (r) => {
-      setDone(r);
-      invalidateAfterReservation(qc);
-      toast.success("Demo reservation confirmed", { description: `Pickup code ${r.pickup_code}` });
+    mutationFn: async (): Promise<Reservation | null> => {
+      const r = await api.post<{ reservation: Reservation; payment: Checkout | null }>(`/api/last-call/listings/${listing.id}/reserve`, { quantity: qty, log_expense: logExpense });
+      if (!r.payment) return r.reservation;
+      const paid = await payWithRazorpay(r.payment);
+      return paid.status === "confirmed" ? { ...r.reservation, status: "reserved" } : null;
     },
+    onSuccess: (r) => {
+      invalidateAfterReservation(qc);
+      if (!r) {
+        toast("Payment cancelled", { description: "Nothing was reserved, and the portions are back for others." });
+        return;
+      }
+      setDone(r);
+      toast.success(paymentsOn ? "Paid (test) and reserved" : "Demo reservation confirmed", { description: `Pickup code ${r.pickup_code}` });
+    },
+    onError: () => invalidateAfterReservation(qc),
   });
 
   if (done) {
@@ -72,7 +85,7 @@ function ReserveBody({ listing, onClose }: { listing: Listing; onClose: () => vo
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-xl bg-sand-50 p-3">
-            <p className="text-xs text-ink-500">You pay at pickup</p>
+            <p className="text-xs text-ink-500">{paymentsOn ? "Paid (test mode)" : "You pay at pickup"}</p>
             <p className="font-bold tabular">{rupees(done.total)}</p>
           </div>
           <div className="rounded-xl bg-success-50 p-3">
@@ -159,11 +172,14 @@ function ReserveBody({ listing, onClose }: { listing: Listing; onClose: () => vo
       )}
 
       <p className="flex items-start gap-1.5 text-xs text-ink-500">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Demo flow: no real food is reserved and nothing is paid. You would pay at pickup.
+        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        {paymentsOn
+          ? "Demo flow: you pay through Razorpay in test mode (use a test card or UPI). No real money moves and no real food is reserved."
+          : "Demo flow: no real food is reserved and nothing is paid. You would pay at pickup."}
       </p>
 
       <Button size="lg" className="w-full" onClick={() => reserve.mutate()} loading={reserve.isPending} disabled={max === 0}>
-        Confirm reservation · {rupees(l.discounted_price * qty)}
+        {paymentsOn ? "Pay (test) & reserve" : "Confirm reservation"} · {rupees(l.discounted_price * qty)}
       </Button>
     </div>
   );

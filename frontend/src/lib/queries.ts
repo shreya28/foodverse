@@ -21,7 +21,7 @@ export function useMe() {
 export function useMeta() {
   return useQuery({
     queryKey: keys.meta,
-    queryFn: () => api.get<{ data_source: DataSource; ai: { enabled: boolean; provider: string; notice: string | null }; concept_notice: string }>("/api/meta"),
+    queryFn: () => api.get<{ data_source: DataSource; ai: { enabled: boolean; provider: string; notice: string | null }; payments: { enabled: boolean; mode: "test" | "off" }; concept_notice: string }>("/api/meta"),
     staleTime: Infinity,
   });
 }
@@ -52,4 +52,9 @@ export function useToggleSave() {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+}
+
+/** True when bookings and reservations go through Razorpay test-mode checkout. */
+export function usePaymentsEnabled(): boolean {
+  return useMeta().data?.payments?.enabled ?? false;
 }

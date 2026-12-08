@@ -14,7 +14,9 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.database import get_db
 from app.core.errors import AppError, not_found
 from app.core.security import current_user
+from app.integrations import razorpay
 from app.models import Expense, Experience, ExperienceBooking, User
+from app.services import payments
 from app.services.availability_engine import resolve_now, tz
 from app.services.budget_engine import money
 
@@ -89,7 +91,7 @@ def list_experiences(
 
 @router.get("/bookings")
 def my_bookings(db: Session = Depends(get_db), user: User = Depends(current_user)):
-    rows = db.scalars(select(ExperienceBooking).where(ExperienceBooking.user_id == user.id).options(selectinload(ExperienceBooking.experience)).order_by(ExperienceBooking.booking_date.desc()))
+    rows = db.scalars(select(ExperienceBooking).where(ExperienceBooking.user_id == user.id, ExperienceBooking.status != "pending_payment").options(selectinload(ExperienceBooking.experience)).order_by(ExperienceBooking.booking_date.desc()))
     return {"bookings": [booking_payload(b) for b in rows]}
 
 
@@ -103,7 +105,7 @@ def cancel_booking(bid: uuid.UUID, db: Session = Depends(get_db), user: User = D
     b.status = "cancelled"
     db.execute(delete(Expense).where(Expense.user_id == user.id, Expense.source_ref == b.id))
     db.commit()
-    return {"booking": booking_payload(b)}
+    return {"booking": booking_payload(b), "refund_note": payments.REFUND_NOTE if payments.was_paid(db, b.id) else None}
 
 
 @router.get("/{slug}")
@@ -129,13 +131,17 @@ def book(eid: uuid.UUID, body: BookIn, db: Session = Depends(get_db), user: User
     b = ExperienceBooking(
         experience_id=e.id, user_id=user.id, group_size=body.group_size, booking_date=body.booking_date,
         time_slot=body.time_slot, occasion=body.occasion, notes=body.notes.strip(), price_per_person=e.price_per_person,
-        reference=f"FV-{secrets.token_hex(3).upper()}",
+        reference=f"FV-{secrets.token_hex(3).upper()}", status="pending_payment" if razorpay.enabled() else "confirmed",
     )
     db.add(b)
     db.flush()
-    if body.log_expense:
+    checkout = None
+    if razorpay.enabled():
+        # The organiser pays for the whole group; Pocket still logs only their share, once paid.
+        checkout = payments.start(db, user, "experience_booking", b.id, Decimal(e.price_per_person) * body.group_size, e.title, body.log_expense)
+    elif body.log_expense:
         # Students usually split group plans, so Pocket logs this student's share only.
         db.add(Expense(user_id=user.id, amount=Decimal(e.price_per_person), category="experiences", note=f"{e.title} (your share, demo)", spent_at=resolve_now(), source="experience", source_ref=b.id))
     db.commit()
     b = db.scalar(select(ExperienceBooking).where(ExperienceBooking.id == b.id).options(selectinload(ExperienceBooking.experience)))
-    return {"booking": booking_payload(b)}
+    return {"booking": booking_payload(b), "payment": checkout}

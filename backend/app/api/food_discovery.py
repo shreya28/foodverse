@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.database import get_db
 from app.core.errors import not_found
 from app.core.security import current_user
-from app.integrations import llm_provider, swiggy_mcp
+from app.integrations import llm_provider, razorpay, swiggy_mcp
 from app.models import FoodItem, Recommendation, Restaurant, SavedFoodItem, User
 from app.services import budget_engine
 from app.services.availability_engine import SLOT_LABELS, SLOTS, availability, meal_slot, resolve_now
@@ -30,6 +30,7 @@ def meta():
     return {
         "data_source": swiggy_mcp.status(),
         "ai": llm_provider.status(),
+        "payments": razorpay.status(),
         "cuisines": [{"key": k, "label": v} for k, v in CUISINE_LABELS.items()],
         "slots": [{"key": k, "label": SLOT_LABELS[k]} for k in SLOTS],
         "concept_notice": "FoodVerse is an independent concept prototype. It is not an official Swiggy product.",

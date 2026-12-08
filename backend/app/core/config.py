@@ -46,6 +46,13 @@ class Settings(BaseSettings):
     ai_daily_limit: int = 200  # whole site
     ai_visitor_daily_limit: int = 15  # per visitor IP (stored only as a salted hash)
 
+    # Razorpay, TEST MODE ONLY: live keys (rzp_live_...) are refused, because the catalogue is demo
+    # data. With no keys, bookings and reservations confirm instantly as before.
+    razorpay_key_id: str | None = None
+    razorpay_key_secret: str | None = None
+    razorpay_webhook_secret: str | None = None
+    payment_hold_minutes: int = 15  # how long an unpaid Last Call reservation holds stock
+
     # Recommendation weights: S = wP*P + wB*B + wA*A + wN*N
     weight_preference: float = 0.35
     weight_budget: float = 0.25
@@ -76,6 +83,11 @@ class Settings(BaseSettings):
     @property
     def origins(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
+
+    @property
+    def payments_enabled(self) -> bool:
+        key = self.razorpay_key_id or ""
+        return bool(self.razorpay_key_secret) and key.startswith("rzp_test_")
 
     @property
     def llm_chain(self) -> list[str]:

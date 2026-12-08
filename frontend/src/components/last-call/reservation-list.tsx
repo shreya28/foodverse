@@ -28,9 +28,9 @@ export function ReservationList({ limit, emptyCta = true }: { limit?: number; em
   const [cancelling, setCancelling] = useState<Reservation | null>(null);
 
   const cancel = useMutation({
-    mutationFn: (id: string) => api.post(`/api/last-call/reservations/${id}/cancel`),
-    onSuccess: () => {
-      toast.success("Reservation cancelled", { description: "The portion is back for other students." });
+    mutationFn: (id: string) => api.post<{ refund_note: string | null }>(`/api/last-call/reservations/${id}/cancel`),
+    onSuccess: (r) => {
+      toast.success("Reservation cancelled", { description: r.refund_note ?? "The portion is back for other students." });
       invalidateAfterReservation(qc);
       setCancelling(null);
     },

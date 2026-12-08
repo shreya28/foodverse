@@ -13,6 +13,8 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Badge, Card, ErrorState, Field, Input, Select, Skeleton, Textarea } from "@/components/ui/primitives";
 import { api, ApiError, errorMessage } from "@/lib/api";
+import { usePaymentsEnabled } from "@/lib/queries";
+import { type Checkout, payWithRazorpay } from "@/lib/razorpay";
 import { CUISINE_LABELS, cn, dateLabel, durationLabel, hhmmTo12, label, rupees } from "@/lib/format";
 import type { Booking, Experience } from "@/lib/types";
 import { KIND_LABELS, OCCASION_LABELS } from "./shared";
@@ -49,6 +51,7 @@ type FormOut = z.output<ReturnType<typeof makeSchema>>;
 
 function BookingForm({ e, onBooked }: { e: Experience; onBooked: (b: Booking) => void }) {
   const qc = useQueryClient();
+  const paymentsOn = usePaymentsEnabled();
   const { min, max } = dateBounds();
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<FormIn, unknown, FormOut>({
@@ -63,24 +66,30 @@ function BookingForm({ e, onBooked }: { e: Experience; onBooked: (b: Booking) =>
   const total = sizeOk ? e.price_per_person * size : null;
 
   const book = useMutation({
-    mutationFn: (v: FormOut) =>
-      api
-        .post<{ booking: Booking }>(`/api/experiences/${e.id}/book`, {
-          group_size: v.group_size,
-          booking_date: v.booking_date,
-          time_slot: v.time_slot,
-          occasion: v.occasion || null,
-          notes: v.notes ?? "",
-          log_expense: v.log_expense,
-        })
-        .then((r) => r.booking),
+    mutationFn: async (v: FormOut): Promise<Booking | null> => {
+      const r = await api.post<{ booking: Booking; payment: Checkout | null }>(`/api/experiences/${e.id}/book`, {
+        group_size: v.group_size,
+        booking_date: v.booking_date,
+        time_slot: v.time_slot,
+        occasion: v.occasion || null,
+        notes: v.notes ?? "",
+        log_expense: v.log_expense,
+      });
+      if (!r.payment) return r.booking;
+      const paid = await payWithRazorpay(r.payment);
+      return paid.status === "confirmed" ? { ...r.booking, status: "confirmed" } : null;
+    },
     onSuccess: (b) => {
       qc.invalidateQueries({ predicate: (q) => ["experiences", "orders", "pocket", "dashboard"].includes(String(q.queryKey[0])) });
-      toast.success("Demo booking confirmed", { description: `Reference ${b.reference}` });
+      if (!b) {
+        toast("Payment cancelled", { description: "Nothing was booked. You can try again when you're ready." });
+        return;
+      }
+      toast.success(paymentsOn ? "Paid (test) and booked" : "Demo booking confirmed", { description: `Reference ${b.reference}` });
       form.reset();
       onBooked(b);
     },
-    onError: (err) => setServerError(err instanceof ApiError ? errorMessage(err) : "Something went wrong. Please try again."),
+    onError: (err) => setServerError(err instanceof ApiError ? errorMessage(err) : err instanceof Error ? err.message : "Something went wrong. Please try again."),
   });
 
   const onSubmit = form.handleSubmit((v) => {
@@ -166,7 +175,7 @@ function BookingForm({ e, onBooked }: { e: Experience; onBooked: (b: Booking) =>
           </p>
         )}
         <Button type="submit" size="lg" className="w-full" loading={book.isPending}>
-          <CalendarCheck className="size-4" /> Confirm demo booking
+          <CalendarCheck className="size-4" /> {paymentsOn ? `Pay (test)${total != null ? ` ${rupees(total)}` : ""} & book` : "Confirm demo booking"}
         </Button>
       </form>
     </Card>
@@ -175,6 +184,7 @@ function BookingForm({ e, onBooked }: { e: Experience; onBooked: (b: Booking) =>
 
 export function ExperienceDetail({ slug }: { slug: string }) {
   const [booked, setBooked] = useState<Booking | null>(null);
+  const paymentsOn = usePaymentsEnabled();
   const { data: e, isLoading, error, refetch } = useQuery({
     queryKey: ["experiences", "detail", slug],
     queryFn: () => api.get<{ experience: Experience }>(`/api/experiences/${encodeURIComponent(slug)}`).then((r) => r.experience),
@@ -289,7 +299,9 @@ export function ExperienceDetail({ slug }: { slug: string }) {
               </p>
             </div>
             <p role="note" className="rounded-xl bg-warning-50 px-3 py-2 text-xs font-medium text-warning-600">
-              Demo booking: nothing is booked with the venue and no payment is taken.
+              {paymentsOn
+                ? "Demo booking: paid with a Razorpay test payment (no real money). Nothing is booked with the venue."
+                : "Demo booking: nothing is booked with the venue and no payment is taken."}
             </p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setBooked(null)}>

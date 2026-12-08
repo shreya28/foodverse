@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import auth, crave_ai, experiences, food_discovery, food_dna, last_call, nutrition, pocket, students
+from app.api import auth, crave_ai, experiences, food_discovery, food_dna, last_call, nutrition, payments, pocket, students
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.errors import register_error_handlers
@@ -41,7 +41,8 @@ UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 @app.middleware("http")
 async def csrf_origin_check(request: Request, call_next):
     """Cookies are SameSite=Lax; state-changing requests must also come from an allowed origin."""
-    if request.method in UNSAFE and request.url.path.startswith("/api/"):
+    # The Razorpay webhook is server-to-server (no Origin, no cookies) and is authenticated by its HMAC.
+    if request.method in UNSAFE and request.url.path.startswith("/api/") and request.url.path != payments.WEBHOOK_PATH:
         origin = (request.headers.get("origin") or "").rstrip("/")
         if origin and origin not in settings.origins:
             return JSONResponse(status_code=403, content={"error": {"code": "bad_origin", "message": "Request origin not allowed.", "details": None}})
@@ -55,7 +56,7 @@ async def csrf_origin_check(request: Request, call_next):
     return response
 
 
-for r in (auth, students, food_dna, food_discovery, crave_ai, pocket, nutrition, last_call, experiences):
+for r in (auth, students, food_dna, food_discovery, crave_ai, pocket, nutrition, last_call, experiences, payments):
     app.include_router(r.router)
 
 
