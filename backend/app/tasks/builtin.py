@@ -29,3 +29,6 @@ def retention(db: Session) -> dict:
     llm = db.execute(delete(LlmCall).where(LlmCall.created_at < now - timedelta(days=LLM_CALL_RETENTION_DAYS))).rowcount
     runs = db.execute(delete(PipelineRun).where(PipelineRun.started_at < now - timedelta(days=RUN_RETENTION_DAYS))).rowcount
     return {"events_deleted": ev, "llm_calls_deleted": llm, "runs_deleted": runs}
+
+
+import app.data_engineering.pipelines  # noqa: E402,F401

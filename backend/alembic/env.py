@@ -26,10 +26,22 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _include_name(name, type_, parent_names):
+    """Only manage FoodVerse's own schemas (public + the data-engineering schemas)."""
+    if type_ == "schema":
+        from app.models.data import SCHEMAS
+
+        return name in (None, "public", *SCHEMAS)
+    return True
+
+
 def run_migrations_online() -> None:
     engine = create_engine(_url())
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+        context.configure(
+            connection=connection, target_metadata=target_metadata, compare_type=True,
+            include_schemas=True, include_name=_include_name,
+        )
         with context.begin_transaction():
             context.run_migrations()
     engine.dispose()

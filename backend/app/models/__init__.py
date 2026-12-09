@@ -456,6 +456,10 @@ class Payment(TimestampMixin, Base):
 
 
 from app.models.platform import AdminAuditLog, Event, LlmCall, PipelineRun  # noqa: E402,F401
+from app.models.data import (  # noqa: E402,F401
+    ApprovalRequest, DataQualityResult, FeatureStat, IngestedRecord, ItemDemandHourly, ItemFeatures, Notification,
+    QuarantinedRecord, RecommendationDaily, SchemaObservation, UserFeatures, UserItemInteraction, UserSpendDaily,
+)
 
 from app.events.capture import install as _install_capture  # noqa: E402
 

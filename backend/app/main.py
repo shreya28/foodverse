@@ -11,6 +11,7 @@ from app.api import auth, crave_ai, experiences, food_discovery, food_dna, last_
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.api.v1 import admin as v1_admin
+from app.api.v1 import data_admin as v1_data_admin
 from app.api.v1 import events as v1_events
 from app.api.v1 import health as v1_health
 from app.core.errors import register_error_handlers
@@ -71,9 +72,10 @@ async def csrf_origin_check(request: Request, call_next):
 
 for r in (auth, students, food_dna, food_discovery, crave_ai, pocket, nutrition, last_call, experiences, payments):
     app.include_router(r.router)
-for r in (v1_health, v1_events, v1_admin):
+for r in (v1_health, v1_events, v1_admin, v1_data_admin):
     app.include_router(r.router)
 app.include_router(v1_admin.internal)
+app.include_router(v1_data_admin.student)
 
 
 @app.get("/api/health", tags=["meta"])

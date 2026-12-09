@@ -22,6 +22,14 @@ def test_database():
     if s.test_database_url == s.database_url:
         pytest.exit("TEST_DATABASE_URL must differ from DATABASE_URL: tests wipe the database.")
     engine = database.configure(s.test_database_url)
+    from sqlalchemy import text
+
+    from app.models.data import SCHEMAS
+
+    with engine.begin() as conn:
+        conn.execute(text("create extension if not exists vector"))
+        for schema in SCHEMAS:
+            conn.execute(text(f"create schema if not exists {schema}"))
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
 

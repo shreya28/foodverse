@@ -72,8 +72,20 @@ def emit(
     return db.execute(stmt).scalar() is not None
 
 
-def process_pending(db: Session, limit: int = 500) -> dict:
-    """Run handlers for pending (and retryable failed) events. Commits as it goes."""
+def process_pending(db: Session, limit: int = 500, rounds: int = 3) -> dict:
+    """Run handlers for pending (and retryable failed) events. Handlers may emit follow-up events
+    (an expense can trigger a budget alert), so a few rounds run in one call. Commits as it goes."""
+    total = {"processed": 0, "failed": 0, "quarantined": 0}
+    for _ in range(rounds):
+        stats = _process_round(db, limit)
+        for k in total:
+            total[k] += stats[k]
+        if stats["processed"] == 0:
+            break
+    return total
+
+
+def _process_round(db: Session, limit: int) -> dict:
     from app.models import Event
 
     rows = db.scalars(
