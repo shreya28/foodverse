@@ -167,7 +167,15 @@ def save_item(item_id: uuid.UUID, db: Session = Depends(get_db), user: User = De
 
 @router.delete("/items/{item_id}/save")
 def unsave_item(item_id: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    db.execute(delete(SavedFoodItem).where(SavedFoodItem.user_id == user.id, SavedFoodItem.food_item_id == item_id))
+    removed = db.execute(
+        delete(SavedFoodItem).where(SavedFoodItem.user_id == user.id, SavedFoodItem.food_item_id == item_id)
+        .returning(SavedFoodItem.food_item_id)
+    ).first()
+    if removed:  # bulk deletes bypass the ORM capture hook, so emit here
+        from app.events import EventType, emit
+
+        emit(db, EventType.FOOD_UNSAVED, {"food_item_id": item_id, "source": "saved"}, user_id=user.id,
+             entity_type="food_item", entity_id=item_id)
     db.commit()
     return {"saved": False}
 

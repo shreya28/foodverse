@@ -59,6 +59,13 @@ class Settings(BaseSettings):
     weight_availability: float = 0.20
     weight_nutrition: float = 0.20
 
+    # Background pipelines on Vercel: Vercel Cron sends "Authorization: Bearer $CRON_SECRET".
+    cron_secret: str | None = None
+    # Optional price table for LLM cost estimates, JSON: {"provider": [usd_per_m_input, usd_per_m_output]}.
+    # Empty means "not priced" (the free tiers in use cost nothing), and estimates are recorded as 0.
+    llm_prices: str = "{}"
+    log_format: Literal["text", "json"] = "text"
+
     demo_password: str | None = None
     # One-click demo sign-in (no password in the browser). Keep off for any public deployment
     # unless the demo account holds only sample data.

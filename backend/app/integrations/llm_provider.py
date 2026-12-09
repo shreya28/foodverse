@@ -18,7 +18,9 @@ emails, budgets or other account data.
 
 import json
 import logging
+import time
 from collections.abc import Callable
+from contextvars import ContextVar
 from functools import lru_cache
 
 import httpx
@@ -53,6 +55,21 @@ _EXPLAIN_SYSTEM = (
     "matches something (such as a cuisine) unless its facts show it; if part of the request could not be "
     "met, say so plainly. Call calories and protein estimates. Do not use emoji."
 )
+
+
+# Prompt registry: every call records which prompt and version produced it (bump on any wording change).
+PROMPTS: dict[str, tuple[int, str]] = {
+    "crave_intent": (2, _INTENT_SYSTEM),
+    "crave_explain": (3, _EXPLAIN_SYSTEM),
+}
+
+
+def register_prompt(name: str, version: int, text: str) -> None:
+    PROMPTS[name] = (version, text)
+
+
+# Token usage of the provider call in progress (set by each provider, read by _parse).
+_usage: ContextVar[dict] = ContextVar("llm_usage", default={})
 
 
 class _Explanation(BaseModel):
@@ -109,6 +126,11 @@ def _gemini(system: str, user: str, schema: type[BaseModel], max_tokens: int) ->
     if r.status_code != 200:
         raise ProviderError(f"HTTP {r.status_code}")
     try:
+        meta = r.json().get("usageMetadata") or {}
+        _usage.set({"in": meta.get("promptTokenCount"), "out": meta.get("candidatesTokenCount"), "model": s.gemini_model})
+    except (ValueError, AttributeError):
+        pass
+    try:
         parts = r.json()["candidates"][0]["content"]["parts"]
     except (KeyError, IndexError, TypeError, ValueError) as exc:  # e.g. blocked: no candidates
         raise ProviderError("no content in the reply") from exc
@@ -134,6 +156,11 @@ def _groq(system: str, user: str, schema: type[BaseModel], max_tokens: int) -> B
     if r.status_code != 200:
         raise ProviderError(f"HTTP {r.status_code}")
     try:
+        u = r.json().get("usage") or {}
+        _usage.set({"in": u.get("prompt_tokens"), "out": u.get("completion_tokens"), "model": s.groq_model})
+    except (ValueError, AttributeError):
+        pass
+    try:
         content = r.json()["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise ProviderError("no content in the reply") from exc
@@ -158,6 +185,7 @@ def _anthropic(system: str, user: str, schema: type[BaseModel], max_tokens: int)
         output_config={"effort": "low"},
         output_format=schema,
     )
+    _usage.set({"in": response.usage.input_tokens, "out": response.usage.output_tokens, "model": response.model})
     if response.stop_reason == "refusal" or response.parsed_output is None:
         raise ProviderError("declined or empty")
     return response.parsed_output
@@ -170,24 +198,61 @@ PROVIDERS: dict[str, Callable[[str, str, type[BaseModel], int], BaseModel]] = {
 }
 
 
-def _parse(system: str, user: str, schema: type[BaseModel], max_tokens: int = 1500):
-    for name in get_settings().llm_chain:
+def _record(provider: str, prompt: str, ok: bool, error: str, started: float) -> None:
+    """Store call metadata (never the prompt or reply). Failures here must never break a request."""
+    try:
+        from app.core import database
+        from app.models import LlmCall
+
+        u = _usage.get()
+        prices = json.loads(get_settings().llm_prices or "{}").get(provider) or [0, 0]
+        cost = ((u.get("in") or 0) * prices[0] + (u.get("out") or 0) * prices[1]) / 1_000_000
+        db = database.SessionLocal()
         try:
-            return PROVIDERS[name](system, user, schema, max_tokens)
+            db.add(LlmCall(
+                provider=provider, model=str(u.get("model") or "")[:80], prompt=prompt, prompt_version=PROMPTS[prompt][0],
+                ok=ok, error=error[:120], latency_ms=int((time.perf_counter() - started) * 1000),
+                input_tokens=u.get("in"), output_tokens=u.get("out"), est_cost_usd=cost,
+            ))
+            db.commit()
+        finally:
+            db.close()
+    except Exception as exc:
+        log.warning("could not record LLM call metadata (%s)", type(exc).__name__)
+
+
+def _parse(system: str, user: str, schema: type[BaseModel], max_tokens: int = 1500, prompt: str | None = None):
+    for name in get_settings().llm_chain:
+        _usage.set({})
+        started = time.perf_counter()
+        try:
+            result = PROVIDERS[name](system, user, schema, max_tokens)
+            if prompt:
+                _record(name, prompt, True, "", started)
+            return result
         except ProviderError as exc:
             log.warning("LLM provider %s failed (%s); trying the next option", name, exc)
+            if prompt:
+                _record(name, prompt, False, str(exc), started)
         except Exception as exc:  # network, timeout, SDK errors: log the type only
             log.warning("LLM provider %s failed (%s); trying the next option", name, type(exc).__name__)
+            if prompt:
+                _record(name, prompt, False, type(exc).__name__, started)
     return None
 
 
+def generate(prompt: str, user: str, schema: type[BaseModel], max_tokens: int = 1500) -> BaseModel | None:
+    """Structured output from a registered, versioned prompt; None when every provider fails."""
+    return _parse(PROMPTS[prompt][1], user, schema, max_tokens, prompt=prompt)
+
+
 def extract_intent(message: str) -> CraveIntent | None:
-    return _parse(_INTENT_SYSTEM, message, CraveIntent)
+    return generate("crave_intent", message, CraveIntent)
 
 
 def explain(message: str, facts: list[dict], context: dict) -> str | None:
     payload = json.dumps({"student_request": message, "context": context, "chosen_dishes": facts}, ensure_ascii=False)
-    result = _parse(_EXPLAIN_SYSTEM, payload, _Explanation, max_tokens=1000)
+    result = generate("crave_explain", payload, _Explanation, max_tokens=1000)
     return result.text.strip() if result else None
 
 

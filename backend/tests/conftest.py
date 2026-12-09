@@ -88,3 +88,20 @@ def student_with_dna(client):
     )
     assert r.status_code == 200, r.text
     return client
+
+
+@pytest.fixture
+def admin_client():
+    """A registered account promoted to admin directly in the database (as `app.cli create-admin` does)."""
+    from sqlalchemy import update
+
+    from app.main import app
+    from app.models import User
+
+    with TestClient(app) as c:
+        c.user = register(c, "Test Admin")  # type: ignore[attr-defined]
+        db = database.SessionLocal()
+        db.execute(update(User).where(User.email == c.user["email"]).values(role="admin"))  # type: ignore[attr-defined]
+        db.commit()
+        db.close()
+        yield c

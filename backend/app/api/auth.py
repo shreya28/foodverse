@@ -62,6 +62,7 @@ def user_payload(user: User, db: Session) -> dict:
         "full_name": user.full_name,
         "first_name": user.full_name.split(" ")[0],
         "is_demo": user.is_demo,
+        "role": "admin" if user.role == "admin" and not user.is_demo else "student",
         "onboarding_completed": bool(pref and pref.onboarding_completed),
         "profile": {
             "campus": profile.campus if profile else "SRMIST Kattankulathur",

@@ -59,10 +59,15 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # "student" or "admin". Admins are created only with `python -m app.cli create-admin`.
+    role: Mapped[str] = mapped_column(String(10), nullable=False, default="student", server_default="student")
 
     profile: Mapped["StudentProfile"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
     preference: Mapped["FoodPreference"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
-    __table_args__ = (CheckConstraint("email = lower(email)", name="ck_users_email_lower"),)
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="ck_users_email_lower"),
+        CheckConstraint("role IN ('student','admin')", name="ck_users_role"),
+    )
 
 
 class StudentProfile(TimestampMixin, Base):
@@ -448,3 +453,10 @@ class Payment(TimestampMixin, Base):
         CheckConstraint("purpose IN ('experience_booking','last_call_reservation')", name="ck_payment_purpose"),
         CheckConstraint("status IN ('created','paid','cancelled')", name="ck_payment_status"),
     )
+
+
+from app.models.platform import AdminAuditLog, Event, LlmCall, PipelineRun  # noqa: E402,F401
+
+from app.events.capture import install as _install_capture  # noqa: E402
+
+_install_capture()
