@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # Blend the approved ML recommender into the preference score (no effect until a model is promoted).
     ml_ranking_enabled: bool = True
 
+    # RAG: dense embeddings need GEMINI_API_KEY; without it retrieval is full-text only.
+    rag_embeddings_enabled: bool = True
+    rag_embedding_model: str = "gemini-embedding-2"
+
     # Recommendation weights: S = wP*P + wB*B + wA*A + wN*N
     weight_preference: float = 0.35
     weight_budget: float = 0.25
