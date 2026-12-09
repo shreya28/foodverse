@@ -32,3 +32,4 @@ def retention(db: Session) -> dict:
 
 
 import app.data_engineering.pipelines  # noqa: E402,F401
+import app.ml.training.pipelines  # noqa: E402,F401

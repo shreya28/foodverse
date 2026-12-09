@@ -461,6 +461,7 @@ from app.models.data import (  # noqa: E402,F401
     QuarantinedRecord, RecommendationDaily, SchemaObservation, UserFeatures, UserItemInteraction, UserSpendDaily,
 )
 
+from app.models.ml import ModelVersion  # noqa: E402,F401
 from app.events.capture import install as _install_capture  # noqa: E402
 
 _install_capture()

@@ -2,6 +2,10 @@
 
     S = wP*P + wB*B + wA*A + wN*N      (default 0.35 / 0.25 / 0.20 / 0.20, configurable)
 
+When an approved (production) ML recommender exists, the preference component blends the rule
+score with the learned personal score: P = (1 - b) * P_rules + b * P_ml (b = ML_BLEND). The model
+only reorders items that already passed every hard constraint.
+
 Hard constraints (diet, allergies, dislikes, explicit price ceiling, explicit "open now")
 are applied first; only the surviving items are scored. All facts come from the database.
 """
@@ -21,6 +25,9 @@ from app.services.availability_engine import SLOT_LABELS, availability_score, me
 from app.services.catalogue import active_deals, item_availability, load_items, saved_ids, serialize_item
 from app.services.intent import CraveIntent
 from app.services.preference_engine import DnaView, hard_constraint_violation, nutrition_score, preference_score
+
+
+ML_BLEND = 0.5
 
 
 @dataclass
@@ -70,10 +77,16 @@ def rank(
     limit: int = 6,
     candidates: list[FoodItem] | None = None,
     diversify: bool = True,
+    use_ml: bool = True,
 ) -> RankResult:
     s = get_settings()
     pref = db.scalar(select(FoodPreference).where(FoodPreference.user_id == user.id))
     dna = DnaView.from_model(pref)
+    ml = None
+    if use_ml and s.ml_ranking_enabled:
+        from app.ml.recommendation.service import scores_for
+
+        ml = scores_for(db, user.id, dna.cuisines, [])
     pocket = budget_engine.snapshot(db, user.id, now)
     slot = meal_slot(now)
     deals = active_deals(db, now)
@@ -119,6 +132,15 @@ def rank(
             continue
 
         P, reasons = preference_score(item, dna, intent, fav)
+        ml_part = None
+        if ml is not None and item.id in ml.scores:
+            from app.ml.recommendation.service import factor_reason
+
+            ml_part = ml.scores[item.id]
+            P = (1 - ML_BLEND) * P + ML_BLEND * ml_part
+            why = factor_reason(ml.factors[item.id], ml.cold_start)
+            if why:
+                reasons.append(why)
         B = budget_score(effective_price, cap, dna)
         A = availability_score(av) * (1.0 if slot in item.meal_slots else 0.75)
         N, n_reason = nutrition_score(item, priority)
@@ -136,7 +158,8 @@ def rank(
         match = {
             "score": round(S, 4),
             "percent": round(S * 100),
-            "breakdown": {"preference": round(P, 3), "budget": round(B, 3), "availability": round(A, 3), "nutrition": round(N, 3)},
+            "breakdown": {"preference": round(P, 3), "budget": round(B, 3), "availability": round(A, 3), "nutrition": round(N, 3),
+                          **({"ml_personal": round(ml_part, 3), "model_version": ml.model_version} if ml_part is not None else {})},
             "weights": {"preference": s.weight_preference, "budget": s.weight_budget, "availability": s.weight_availability, "nutrition": s.weight_nutrition},
             "reasons": reasons[:4],
             "effective_price": effective_price,

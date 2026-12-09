@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: str | None = None
     payment_hold_minutes: int = 15  # how long an unpaid Last Call reservation holds stock
 
+    # Blend the approved ML recommender into the preference score (no effect until a model is promoted).
+    ml_ranking_enabled: bool = True
+
     # Recommendation weights: S = wP*P + wB*B + wA*A + wN*N
     weight_preference: float = 0.35
     weight_budget: float = 0.25
