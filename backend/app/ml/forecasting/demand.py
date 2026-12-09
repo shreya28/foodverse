@@ -16,7 +16,6 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import numpy as np
-from sklearn.ensemble import HistGradientBoostingRegressor
 from sqlalchemy import text
 from threadpoolctl import threadpool_limits
 from sqlalchemy.orm import Session
@@ -89,6 +88,7 @@ def train(db: Session, refresh_synthetic: bool = True) -> dict:
 
 
 def _train(db: Session, refresh_synthetic: bool) -> dict:
+    from sklearn.ensemble import HistGradientBoostingRegressor  # training only
     if refresh_synthetic:
         store_synthetic_history(db)
     Y, times = load_series(db, synthetic=True)

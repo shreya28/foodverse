@@ -18,7 +18,6 @@ import math
 from datetime import date, timedelta
 
 import numpy as np
-from sklearn.linear_model import LinearRegression
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -34,8 +33,7 @@ W_GRID = [0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]
 def _trend(series: np.ndarray) -> float:
     if len(series) < 7 or not series.any():
         return 0.0
-    x = np.arange(len(series)).reshape(-1, 1)
-    return float(LinearRegression().fit(x, series).coef_[0])
+    return float(np.polyfit(np.arange(len(series)), series, 1)[0])  # least-squares slope
 
 
 def project(series_28d: np.ndarray, spent_mtd: float, day_of_month: int, days_remaining: int, w: float) -> tuple[float, dict]:

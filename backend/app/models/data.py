@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
-SCHEMAS = ("ingest", "analytics", "features", "ml", "rag")
+SCHEMAS = ("ingest", "analytics", "features", "ml", "rag", "agents")
 
 
 def _uuid() -> Mapped[uuid.UUID]:

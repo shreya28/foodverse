@@ -17,8 +17,6 @@ applies them before any score is used, so the model can only reorder safe option
 from dataclasses import dataclass
 
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.preprocessing import normalize
 
 from app.data_engineering.contracts import CATEGORIES, CUISINES
 
@@ -51,7 +49,14 @@ def structured_vector(it: ItemRow) -> np.ndarray:
     return np.array(v, dtype=np.float32)
 
 
+def normalize(X: np.ndarray) -> np.ndarray:
+    """Row-wise L2 normalisation (NumPy only, so inference never imports scikit-learn)."""
+    n = np.linalg.norm(X, axis=1, keepdims=True)
+    return X / np.where(n == 0, 1, n)
+
+
 def item_matrix(items: list[ItemRow], text_weight: float = 0.5, max_features: int = 200) -> np.ndarray:
+    from sklearn.feature_extraction.text import TfidfVectorizer  # training only
     structured = np.vstack([structured_vector(i) for i in items])
     tfidf = TfidfVectorizer(max_features=max_features, ngram_range=(1, 2), min_df=1, sublinear_tf=True)
     text = tfidf.fit_transform([i.text for i in items]).toarray().astype(np.float32) * text_weight
