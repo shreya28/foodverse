@@ -6,6 +6,7 @@ import { FoodDetailModal } from "@/components/food/food-detail";
 import { FoodGrid } from "@/components/food/food-grid";
 import { CategoryDonut, DailySpendChart, HistoryChart } from "@/components/pocket/pocket-charts";
 import { ExpenseList } from "@/components/pocket/expense-list";
+import { ForecastCard } from "@/components/pocket/forecast-card";
 import { BudgetModal, ExpenseModal } from "@/components/pocket/pocket-forms";
 import { useAffordable, usePocketSummary } from "@/components/pocket/pocket-api";
 import { Button } from "@/components/ui/button";
@@ -161,6 +162,8 @@ export default function PocketPage() {
               {data.categories.length ? <CategoryDonut categories={data.categories} /> : <p className="py-10 text-center text-sm text-ink-500">No spending logged this month yet.</p>}
             </Card>
           </div>
+
+          {s.has_budget && <ForecastCard />}
 
           <Card className="p-5">
             <SectionHeader title="Last six months" description="Spend against each month's budget" className="mb-3" action={<CalendarDays className="size-4 text-ink-400" aria-hidden />} />

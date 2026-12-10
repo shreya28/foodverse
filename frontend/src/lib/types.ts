@@ -82,6 +82,8 @@ export interface User {
   full_name: string;
   first_name: string;
   is_demo: boolean;
+  /** "admin" only for administrator accounts; the backend enforces it on every admin call. */
+  role?: "student" | "admin";
   onboarding_completed: boolean;
   profile: { campus: string; hostel: string | null; department: string | null; year_of_study: number | null };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { LogOut, MapPin, MoreHorizontal, Search, UtensilsCrossed } from "lucide-react";
+import { Activity, LogOut, MapPin, MoreHorizontal, Search, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu as DM } from "radix-ui";
@@ -71,6 +71,13 @@ function UserMenu() {
               </Link>
             </DM.Item>
           ))}
+          {me?.role === "admin" && !me.is_demo && (
+            <DM.Item asChild>
+              <Link href="/admin/intelligence" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm outline-none data-[highlighted]:bg-sand-50">
+                <Activity className="size-4 text-ink-500" /> Intelligence dashboard
+              </Link>
+            </DM.Item>
+          )}
           <DM.Item onSelect={logout} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-danger-600 outline-none data-[highlighted]:bg-danger-50">
             <LogOut className="size-4" /> Log out
           </DM.Item>

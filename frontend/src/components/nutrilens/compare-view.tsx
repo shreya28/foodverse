@@ -85,7 +85,7 @@ export function CompareView({ data, onRemove }: { data: CompareResult; onRemove:
       {/* Comparison table */}
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
-          <caption className="sr-only">Nutrition comparison per serving. Values are estimates.</caption>
+          <caption className="sr-only">Nutrition comparison per serving. Values are estimates unless marked verified.</caption>
           <thead>
             <tr className="border-b border-sand-100 text-left">
               <th scope="col" className="px-4 py-3 text-xs font-semibold text-ink-500">
@@ -141,7 +141,7 @@ export function CompareView({ data, onRemove }: { data: CompareResult; onRemove:
 
       <Card className="p-5">
         <h3 className="mb-1 text-sm font-bold">Macros side by side</h3>
-        <p className="mb-3 text-xs text-ink-500">Grams per serving (estimated)</p>
+        <p className="mb-3 text-xs text-ink-500">Grams per serving (estimates unless marked verified)</p>
         <MacroChart items={items} />
       </Card>
 

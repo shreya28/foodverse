@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FoodDetailModal } from "@/components/food/food-detail";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Badge, Card, EmptyState, ErrorState, Skeleton } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api";
@@ -345,13 +345,18 @@ export function CraveView() {
             <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-brand-600">Crave AI</p>
             <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{conv.data?.conversation.title && !empty ? conv.data.conversation.title : "What are you craving?"}</h1>
           </div>
-          <div className="flex gap-2 lg:hidden">
+          <div className="flex gap-2">
+            <ButtonLink href="/crave-ai/agents" variant="secondary" size="sm">
+              <Bot className="size-4" /> Agent mode
+            </ButtonLink>
+            <div className="flex gap-2 lg:hidden">
             <Button variant="outline" size="icon" onClick={() => setHistoryOpen(true)} aria-label="Conversation history">
               <History className="size-4" />
             </Button>
             <Button variant="outline" size="icon" onClick={newChat} aria-label="New craving">
               <MessageSquarePlus className="size-4" />
             </Button>
+            </div>
           </div>
         </div>
 

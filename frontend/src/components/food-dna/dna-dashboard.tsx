@@ -9,6 +9,7 @@ import type { FoodDna } from "@/lib/types";
 import { FoodImage, SpiceMeter } from "@/components/food/bits";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Badge, Card, EmptyState, ErrorState, SectionHeader, Skeleton } from "@/components/ui/primitives";
+import { LearnedTaste } from "./learned-taste";
 import { ALLERGENS, CATEGORIES, CUISINES, DIETS, labelOf, PRIORITIES, SLOTS, SPICE_LEVELS } from "./options";
 
 type Insights = {
@@ -142,6 +143,8 @@ export function DnaDashboard({ dna, onEdit }: { dna: FoodDna; onEdit: () => void
           </Row>
         </Card>
       </div>
+
+      <LearnedTaste />
 
       {insights.error ? (
         <ErrorState message={errorMessage(insights.error)} onRetry={() => insights.refetch()} />
