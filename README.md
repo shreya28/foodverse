@@ -200,7 +200,7 @@ JSON-RPC to the Swiggy Builders Club servers (`/food`, `/im`, `/dineout`, `/scen
 ## Tests
 
 ```bash
-# Backend: 49 tests (auth/security, engines, ranking + Crave AI, all modules). Needs TEST_DATABASE_URL.
+# Backend: 125 tests (auth/security, engines, ranking, all modules, data engineering, ML, RAG, agents). Needs TEST_DATABASE_URL.
 cd backend && python -m pytest -q
 
 # Frontend unit tests (Vitest + Testing Library), types and lint
@@ -211,11 +211,11 @@ cd frontend && npx playwright install chromium     # or reuse an installed brows
 PW_CHANNEL=msedge E2E_BASE_URL=http://localhost:3000 npx playwright test
 ```
 
-Last local run (8 December 2026):
+Last local run (10 December 2026; Playwright last run 8 December):
 
 | Suite | Result |
 |---|---|
-| pytest | 49 passed |
+| pytest | 125 passed |
 | Vitest | 8 passed |
 | Playwright (Edge) | 6 passed |
 | tsc and ESLint | clean |
@@ -224,6 +224,16 @@ The E2E suite covers:
 - the unauthenticated redirect;
 - the full 11:45 PM spicy-under-₹150 flow through to "Your pick";
 - that every module page renders on desktop and mobile.
+
+## Intelligence features
+
+Agents, ML, data engineering and RAG are documented in [`docs/`](docs):
+
+- [Architecture](docs/ARCHITECTURE.md), [Agentic AI](docs/AGENTIC_AI_ARCHITECTURE.md), [ML](docs/ML_ARCHITECTURE.md), [Model evaluation](docs/MODEL_EVALUATION.md)
+- [Data engineering](docs/DATA_ENGINEERING.md), [Database schema](docs/DATABASE_SCHEMA.md), [API (`/api/v1`)](docs/API_DOCUMENTATION.md), [Deployment](docs/DEPLOYMENT.md)
+- RAG: [architecture](docs/RAG_ARCHITECTURE.md), [ingestion](docs/RAG_DATA_INGESTION.md), [retrieval](docs/RAG_RETRIEVAL_STRATEGY.md), [evaluation](docs/RAG_EVALUATION.md), [security](docs/RAG_SECURITY.md)
+
+Model and retrieval results come from synthetic or demo data and are labelled as such.
 
 ## Deployment (Vercel + Neon)
 
