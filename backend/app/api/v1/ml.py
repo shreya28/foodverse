@@ -135,8 +135,13 @@ def model_metrics(model_id: uuid.UUID, db: Session = Depends(get_db), _=Depends(
 
 @router.post("/models/{name}/train")
 def train_model(name: Literal["recommender", "demand", "budget"], db: Session = Depends(get_db), admin=Depends(require_admin)):
+    from app.ml.training.pipelines import SKLEARN_AVAILABLE
     from app.tasks.runner import run_pipeline
 
+    if name != "budget" and not SKLEARN_AVAILABLE:
+        raise AppError(503, "training_unavailable",
+                       "This server doesn't include the training libraries. Run `python -m app.worker` "
+                       "from a machine with requirements.txt installed; the new candidate will appear here for approval.")
     audit(db, admin.id, "model.train", name)
     db.commit()
     return run_pipeline(f"ml.train_{name}", "admin")

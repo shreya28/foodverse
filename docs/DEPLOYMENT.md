@@ -14,23 +14,25 @@ flowchart LR
   ADM[Admin via CLI] --> NEON
 ```
 
-## Status
-
-The intelligence features (migrations 0005–0009, agents, ML, RAG and the admin dashboard) are **built and tested locally but not deployed yet**. These steps are still to do:
+## How the intelligence features are deployed
 
 1. **Database.** The production build runs `alembic upgrade head`, which applies 0005–0009. Migration 0008 runs `CREATE EXTENSION IF NOT EXISTS vector`; Neon supports pgvector.
-2. **Bundle size.** scikit-learn and SciPy add roughly 240 MB installed. Check the API function against Vercel's Python function size limit before deploying. If it doesn't fit, move training out of the web function (run `python -m app.worker` or the `ml.train_*` pipelines from a separate machine) and keep NumPy-only inference in the API. Inference doesn't import scikit-learn.
-3. **Scheduler.** Add a cron entry for `/api/v1/internal/cron` to the API project and set `CRON_SECRET` as a sensitive variable. The endpoint runs every pipeline that is due, so a less frequent cron still catches up, only later. Cron frequency limits depend on the Vercel plan; check them before relying on minute-level jobs.
+2. **No scikit-learn in the API function.** It is training-only, so `backend/pyproject.toml` (what Vercel installs) leaves it out to stay under the function size limit. Inference reads stored NumPy artefacts. On Vercel only the budget model (NumPy-only) can be trained. Train the recommender and demand models from a machine with `requirements.txt` installed, pointed at the production database:
+
+   ```bash
+   DATABASE_URL=<production URL, from Vercel> python -m app.worker
+   ```
+
+   New candidates then appear in the Intelligence dashboard for approval. The dashboard's Train button for these two returns a message saying so.
+3. **Scheduler.** `backend/vercel.json` calls `/api/v1/internal/cron` once a day (21:30 UTC, 03:00 IST), authenticated with `CRON_SECRET`. Each call runs every pipeline that is due, so jobs scheduled more often (events, Last Call expiry, quality checks) catch up daily rather than every few minutes. A more frequent schedule needs a Vercel plan that allows it.
 4. **Admin account.** Create it with the CLI against the production database. Never through the API, and never with credentials in the repository:
 
    ```bash
-   ADMIN_EMAIL=… ADMIN_PASSWORD=… python -m app.cli create-admin
+   ADMIN_EMAIL=… ADMIN_PASSWORD=… DATABASE_URL=<production URL> python -m app.cli create-admin
    ```
 
-5. **Models.** Run the training pipelines once, review the metrics in the Intelligence dashboard and approve the promotions you accept. Until then, ranking is rules-only.
-6. **Optional AI.**
-   - `GEMINI_API_KEY` with `RAG_EMBEDDINGS_ENABLED=true` turns on hybrid retrieval; then run Re-index and a fresh evaluation.
-   - Without it, everything works on full-text search and templates.
+5. **Models.** Until an admin approves a promotion, ranking is rules-only and the UI says so.
+6. **Embeddings.** Production has `GEMINI_API_KEY`, so `rag.sync` and Re-index add vectors and retrieval becomes hybrid. Run a fresh evaluation after the first re-index.
 
 ## Settings added by the intelligence features
 

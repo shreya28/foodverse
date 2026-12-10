@@ -177,3 +177,14 @@ def test_demand_model_trains_on_synthetic_history():
     finally:
         db.rollback()
         db.close()
+
+
+def test_training_without_scikit_learn_explains_where_to_run_it(admin_client, monkeypatch):
+    # The deployed API omits scikit-learn (function size limit); training then runs from a worker.
+    import app.ml.training.pipelines as tp
+
+    monkeypatch.setattr(tp, "SKLEARN_AVAILABLE", False)
+    r = admin_client.post("/api/v1/ml/models/recommender/train")
+    assert r.status_code == 503
+    assert r.json()["error"]["code"] == "training_unavailable"
+    assert "app.worker" in r.json()["error"]["message"]

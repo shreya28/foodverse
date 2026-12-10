@@ -17,7 +17,6 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 from sqlalchemy import text
-from threadpoolctl import threadpool_limits
 from sqlalchemy.orm import Session
 
 from app.data_engineering.contracts import CUISINES
@@ -83,6 +82,8 @@ def _dataset(Y, times, t_from, t_to):
 
 def train(db: Session, refresh_synthetic: bool = True) -> dict:
     # One OpenMP thread: on small data, thread start-up costs far more than it saves (80 s -> 1.5 s here).
+    from threadpoolctl import threadpool_limits  # ships with scikit-learn; training only
+
     with threadpool_limits(1):
         return _train(db, refresh_synthetic)
 
