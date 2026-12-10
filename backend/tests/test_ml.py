@@ -188,3 +188,24 @@ def test_training_without_scikit_learn_explains_where_to_run_it(admin_client, mo
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "training_unavailable"
     assert "app.worker" in r.json()["error"]["message"]
+
+
+def test_ml_payloads_are_plain_json(client):
+    # The standard json module rejects NumPy scalars, whatever FastAPI version is installed.
+    import json
+    from datetime import date, timedelta
+
+    import numpy as np
+
+    from app.ml.budget_prediction.forecast import unusual_days
+    from app.ml.jsonsafe import plain
+
+    assert plain({"a": np.float32(1.5), "b": [np.int64(2)], "c": np.arange(2)}) == {"a": 1.5, "b": [2], "c": [0, 1]}
+    # An unusual spending day is the case that leaked a float32 in production.
+    series = np.array([100, 110, 90, 105, 95, 100, 900] + [0] * 21, dtype=np.float32)
+    days = [date(2026, 12, 1) + timedelta(days=i) for i in range(28)]
+    flagged = unusual_days(series, days)
+    assert flagged
+    json.dumps(flagged)
+    for path in ("/api/v1/ml/budget/forecast", "/api/v1/ml/recommendations?k=3"):
+        assert client.get(path).status_code == 200

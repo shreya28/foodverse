@@ -41,8 +41,8 @@ def project(series_28d: np.ndarray, spent_mtd: float, day_of_month: int, days_re
     recent = float(series_28d[-14:].mean()) if len(series_28d) else mtd_rate
     slope = _trend(series_28d)
     rate = max(0.0, w * (recent + slope * days_remaining / 2) + (1 - w) * mtd_rate)
-    return spent_mtd + rate * days_remaining, {"month_to_date_daily": round(mtd_rate, 2), "recent_14d_daily": round(recent, 2),
-                                               "trend_per_day": round(slope, 2), "blended_daily": round(rate, 2)}
+    return float(spent_mtd + rate * days_remaining), {"month_to_date_daily": round(float(mtd_rate), 2), "recent_14d_daily": round(recent, 2),
+                                                      "trend_per_day": round(float(slope), 2), "blended_daily": round(float(rate), 2)}
 
 
 def unusual_days(series: np.ndarray, days: list[date]) -> list[dict]:
@@ -51,7 +51,7 @@ def unusual_days(series: np.ndarray, days: list[date]) -> list[dict]:
         return []
     med = float(np.median(nz))
     mad = float(np.median(np.abs(nz - med))) * 1.4826 or 1.0
-    return [{"date": d.isoformat(), "amount": round(float(v), 2), "typical": round(med, 2), "robust_z": round((v - med) / mad, 1)}
+    return [{"date": d.isoformat(), "amount": round(float(v), 2), "typical": round(med, 2), "robust_z": round(float((v - med) / mad), 1)}
             for d, v in zip(days, series, strict=True) if v > 0 and (v - med) / mad > ROBUST_Z]
 
 

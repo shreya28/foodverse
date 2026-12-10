@@ -34,7 +34,7 @@ flowchart LR
 | GET | `/api/v1/ml/recommendations?k&max_price&cuisine&open_now` | student | Ranked dishes with `ml_factors` and `model.{version, cold_start}`. `rules-v1` when no model is approved. |
 | POST | `/api/v1/ml/recommendations/feedback` | student | `{recommendation_id, action: clicked, dismissed, selected, up or down}` |
 | GET | `/api/v1/ml/budget/forecast` | student | `projected_month_total`, `probability_over_budget`, `safe_daily_spend`, `unusual_days`, `explanation[]`, `model` |
-| GET | `/api/v1/ml/food-demand/forecast` | admin | Hourly demand forecast per cuisine, with intervals (synthetic history) |
+| GET | `/api/v1/ml/food-demand/forecast` | student | Hourly demand forecast per cuisine, with intervals (synthetic history) |
 | GET | `/api/v1/ml/models` | admin | Registry |
 | GET | `/api/v1/ml/models/{id}/metrics` | admin | Test metrics, baselines, cold-start results, data summary |
 | POST | `/api/v1/ml/models/{name}/train` | admin | Trains `recommender`, `demand` or `budget`; creates a candidate |

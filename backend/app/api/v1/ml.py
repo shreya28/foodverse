@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.admin import audit, require_admin
 from app.core.database import get_db
 from app.core.errors import AppError, not_found
+from app.ml.jsonsafe import plain
 from app.core.security import RateLimiter, current_user
 from app.data_engineering.contracts import CUISINES
 from app.events import EventType, emit
@@ -49,13 +50,13 @@ def recommendations(
     for it in items:
         it["ml_factors"] = ml.factors.get(uuid.UUID(it["id"])) if ml else None
     db.commit()
-    return {
+    return plain({
         "items": items,
         "excluded": result.excluded,
         "price_cap": result.price_cap,
         "model": {"version": ml.model_version, "cold_start": ml.cold_start, "history_items": ml.history_items} if ml
         else {"version": "rules-v1", "cold_start": None, "note": "No ML model is approved yet; ranking uses the rule engine."},
-    }
+    })
 
 
 class FeedbackIn(BaseModel):
@@ -92,7 +93,7 @@ def feedback(body: FeedbackIn, db: Session = Depends(get_db), user=Depends(curre
 def budget_forecast(db: Session = Depends(get_db), user=Depends(current_user)):
     from app.ml.budget_prediction.forecast import forecast_for_user
 
-    return forecast_for_user(db, user.id, resolve_now().date())
+    return plain(forecast_for_user(db, user.id, resolve_now().date()))
 
 
 @router.get("/food-demand/forecast")
@@ -101,7 +102,7 @@ def demand_forecast(cuisine: str | None = None, hours: int = Query(24, ge=1, le=
 
     if cuisine and cuisine not in CUISINES:
         raise AppError(422, "validation_error", "Unknown cuisine.")
-    return forecast(db, cuisine, hours)
+    return plain(forecast(db, cuisine, hours))
 
 
 # ------------------------------------------------------------------ model registry (admin)
@@ -130,7 +131,7 @@ def model_metrics(model_id: uuid.UUID, db: Session = Depends(get_db), _=Depends(
     m = db.get(ModelVersion, model_id)
     if m is None:
         raise not_found("Model")
-    return {**_model_summary(m), "metrics": m.metrics, "params": m.params, "data_summary": m.data_summary}
+    return plain({**_model_summary(m), "metrics": m.metrics, "params": m.params, "data_summary": m.data_summary})
 
 
 @router.post("/models/{name}/train")
