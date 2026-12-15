@@ -105,12 +105,16 @@ def _base() -> str:
 
 
 def _timeout() -> float:
-    return get_settings().swiggy_mcp_timeout_seconds
+    # Sign-in is interactive and rare; allow for a slow first connection.
+    return max(get_settings().swiggy_mcp_timeout_seconds, 20.0)
+
+
+HEADERS = {"User-Agent": "FoodVerse-concept/0.1 (student prototype; local development)"}
 
 
 def metadata() -> dict:
     try:
-        r = httpx.get(f"{_base()}/.well-known/oauth-authorization-server", timeout=_timeout())
+        r = httpx.get(f"{_base()}/.well-known/oauth-authorization-server", headers=HEADERS, timeout=_timeout())
         r.raise_for_status()
         return r.json()
     except (httpx.HTTPError, ValueError) as exc:
@@ -127,7 +131,7 @@ def register_client(meta: dict, redirect_uri: str) -> str:
         "scope": SCOPE,
     }
     try:
-        r = httpx.post(meta["registration_endpoint"], json=body, timeout=_timeout())
+        r = httpx.post(meta["registration_endpoint"], json=body, headers=HEADERS, timeout=_timeout())
     except httpx.HTTPError as exc:
         raise SwiggyAuthError(f"Client registration failed ({type(exc).__name__}).") from exc
     if r.status_code >= 400:
@@ -154,7 +158,7 @@ def _oauth_error(r: httpx.Response) -> str:
 
 def _token_request(meta: dict, body: dict, client_id: str, redirect_uri: str) -> TokenSet:
     try:
-        r = httpx.post(meta["token_endpoint"], json=body, timeout=_timeout())
+        r = httpx.post(meta["token_endpoint"], json=body, headers=HEADERS, timeout=_timeout())
     except httpx.HTTPError as exc:
         raise SwiggyAuthError(f"Token request failed ({type(exc).__name__}).") from exc
     if r.status_code >= 400:
