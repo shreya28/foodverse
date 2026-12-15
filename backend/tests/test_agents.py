@@ -83,7 +83,9 @@ def test_group_request_plans_experiences(client):
 def test_registry_lists_permissions(client):
     r = client.get("/api/v1/agents").json()
     names = {a["name"] for a in r["agents"]}
-    assert names == {"food_dna", "budget", "discovery", "availability", "nutrition", "last_call", "experience_planning"}
+    assert names == {"food_dna", "budget", "discovery", "swiggy_live", "availability", "nutrition", "last_call", "experience_planning"}
+    live = next(a for a in r["agents"] if a["name"] == "swiggy_live")
+    assert live["permissions"] == ["read_live_swiggy"]
     assert all("propose_action" not in a["permissions"] for a in r["agents"])  # only the orchestrator proposes
     assert any("SQL" in n for n in r["never"])
 

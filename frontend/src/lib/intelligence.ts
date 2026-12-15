@@ -22,14 +22,23 @@ export interface AgentTraceStep {
 
 export interface AgentPick {
   id: string;
+  /** "swiggy_live" for dishes fetched from Swiggy MCP; absent for the demo catalogue. */
+  source?: "swiggy_live";
   name: string;
   restaurant: string;
+  restaurant_area?: string;
+  distance_km?: number | null;
+  rating?: number | null;
+  sponsored?: boolean;
+  badge?: string | null;
+  image_url?: string | null;
+  veg?: boolean;
   price: number;
-  cuisine: string;
-  spice_level: number;
+  cuisine: string | null;
+  spice_level: number | null;
   score: number;
   why: string[];
-  availability: { open: boolean; label: string; ready_in_minutes: number; prep_minutes: number; walk_minutes: number; fits_time: boolean } | null;
+  availability: { open: boolean; label: string; mode?: "delivery"; delivery_range?: string | null; ready_in_minutes: number | null; prep_minutes: number | null; walk_minutes: number | null; fits_time: boolean } | null;
   nutrition: { available: boolean; label?: "verified" | "estimate"; calories?: number; protein_g?: number; carbs_g?: number; fat_g?: number } | null;
   deal: { price: number; original_price: number; collect_until: string } | null;
 }
@@ -53,6 +62,8 @@ export interface AgentTask {
     summary?: string;
     summary_source?: "template" | "llm";
     picks?: AgentPick[];
+    picks_source?: "swiggy_live" | "demo";
+    swiggy_live?: { available: boolean; queries: string[]; considered: number; excluded: Record<string, number>; source_note: string } | null;
     notes?: string[];
     budget?: { cap: number | null; cap_source: string | null; spent_today: number; remaining_month: number | null; safe_daily_spend: number | null; warnings: string[] };
     food_dna?: { hard_rules: string[]; summary: string; personalisation: { model: string | null; history_items?: number; cold_start?: boolean; note?: string } };

@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # Local sign-in (python -m app.mcp_login) stores tokens here, outside the repo and OneDrive.
     swiggy_mcp_token_file: str = "~/.foodverse/swiggy_mcp_token.json"
     swiggy_mcp_address_id: str | None = None
+    # Live searches run around the campus (public location), not students' saved addresses.
+    campus_latitude: float = 12.8231  # SRMIST Kattankulathur
+    campus_longitude: float = 80.0442
     swiggy_mcp_timeout_seconds: float = 8.0
 
     # LLM (optional). Without a key, Crave AI uses the deterministic rule-based engine.

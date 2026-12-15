@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowUp, Bot, CheckCircle2, Clock3, Dna, Leaf, ShieldCheck, TimerOff, Wallet, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bot, CheckCircle2, Clock3, Dna, Leaf, ShieldCheck, Star, TimerOff, Wallet, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { LiveBadge } from "@/components/live/live-dishes";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState, Skeleton, Textarea } from "@/components/ui/primitives";
-import { cn, label, CUISINE_LABELS, rupees } from "@/lib/format";
+import { cn, label, CUISINE_LABELS, price, rupees } from "@/lib/format";
 import { type AgentPick, type AgentTask, type AgentTraceStep, useDecideAction, useOrchestrate } from "@/lib/intelligence";
 
 const EXAMPLES = [
@@ -23,27 +24,41 @@ const STATUS: Record<AgentTraceStep["status"], { tone: "success" | "danger" | "w
 };
 
 function PickCard({ p, rank }: { p: AgentPick; rank: number }) {
+  const live = p.source === "swiggy_live";
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-brand-600">{rank === 0 ? "Best fit" : `Option ${rank + 1}`}</p>
+          <p className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.12em] text-brand-600">
+            {rank === 0 ? "Best fit" : `Option ${rank + 1}`}
+            {live && <LiveBadge />}
+          </p>
           <h3 className="truncate font-display text-base font-bold">{p.name}</h3>
           <p className="text-sm text-ink-500">
-            {p.restaurant} · {label(CUISINE_LABELS, p.cuisine)}
+            {p.restaurant}
+            {live ? (p.restaurant_area ? ` · ${p.restaurant_area}` : "") : p.cuisine ? ` · ${label(CUISINE_LABELS, p.cuisine)}` : ""}
+            {live && p.distance_km != null && ` · ${p.distance_km} km`}
           </p>
         </div>
         <div className="text-right">
-          <p className="font-display text-lg font-bold tabular">{rupees(p.deal?.price ?? p.price)}</p>
+          <p className="font-display text-lg font-bold tabular">{price(p.deal?.price ?? p.price)}</p>
           {p.deal && <p className="text-2xs text-ink-500 line-through">{rupees(p.deal.original_price)}</p>}
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {p.availability && (
+        {p.availability?.ready_in_minutes != null && (
           <Badge tone={p.availability.fits_time ? "success" : "warning"}>
-            <Clock3 className="size-3" /> Ready in ~{p.availability.ready_in_minutes} min
+            <Clock3 className="size-3" /> {p.availability.mode === "delivery" ? "Delivers in" : "Ready in"} ~{p.availability.ready_in_minutes} min
           </Badge>
         )}
+        {live && p.rating != null && (
+          <Badge tone="neutral">
+            <Star className="size-3" /> {p.rating} on Swiggy
+          </Badge>
+        )}
+        {live && p.badge && <Badge tone="brand">{p.badge}</Badge>}
+        {live && p.sponsored && <Badge tone="warning">Sponsored on Swiggy</Badge>}
+        {live && <Badge tone="neutral">Nutrition not provided by Swiggy</Badge>}
         {p.nutrition?.available && (
           <Badge tone={p.nutrition.label === "verified" ? "success" : "neutral"} title="Nutrition values are estimates unless marked verified">
             <Leaf className="size-3" /> {p.nutrition.calories} kcal · {p.nutrition.protein_g} g protein · {p.nutrition.label === "verified" ? "Verified" : "Estimate"}
@@ -233,7 +248,7 @@ export function AgentView() {
           </Link>
           <h1 className="font-display text-2xl font-bold">Crave AI agents</h1>
           <p className="max-w-2xl text-sm text-ink-500">
-            Seven specialist agents check your Food DNA, budget, what&apos;s open, timing, nutrition, Last Call deals and group plans. They only read
+            Specialist agents check your Food DNA, budget, live Swiggy dishes near campus (when connected), what&apos;s open, timing, nutrition, Last Call deals and group plans. They only read
             your own data and never spend, book or log anything without your confirmation.
           </p>
         </div>

@@ -31,7 +31,8 @@ def registry(_=Depends(current_user)):
     """The agents, what each may do, and their time limits."""
     return {"agents": [a.describe() for a in AGENTS.values()],
             "never": ["read or change another student's data", "run SQL or system commands", "change infrastructure",
-                      "purchase, book, reserve or change your money without your confirmation"]}
+                      "purchase, book, reserve or change your money without your confirmation",
+                      "create Swiggy carts, place Swiggy orders, book tables or use your saved Swiggy addresses"]}
 
 
 @router.post("/orchestrate", status_code=201)
@@ -90,12 +91,17 @@ def confirm(action_id: uuid.UUID, db: Session = Depends(get_db), user=Depends(cu
     a = _own_action(db, user, action_id)
     if a.kind != "log_expense":  # the database also restricts kinds
         raise AppError(422, "unsupported_action", "Unsupported action.")
-    item = db.get(FoodItem, uuid.UUID(a.payload["food_item_id"]))
-    if item is None:
-        raise AppError(409, "stale_action", "That dish is no longer in the catalogue.")
+    item = None
+    if a.payload.get("food_item_id"):
+        item = db.get(FoodItem, uuid.UUID(a.payload["food_item_id"]))
+        if item is None:
+            raise AppError(409, "stale_action", "That dish is no longer in the catalogue.")
+        note = f"{item.name} (via Crave AI agents)"
+    else:  # a live Swiggy dish: no catalogue row, so keep its name and restaurant in the note
+        note = f"{a.payload['name']} from {a.payload.get('restaurant', 'Swiggy')} (live Swiggy, via Crave AI agents)"[:200]
     now = resolve_now()
     exp = Expense(user_id=user.id, amount=Decimal(str(a.payload["amount"])), category=a.payload["category"],
-                  note=f"{item.name} (via Crave AI agents)", spent_at=now, source="crave_ai", food_item_id=item.id)
+                  note=note, spent_at=now, source="crave_ai", food_item_id=item.id if item else None)
     db.add(exp)
     db.flush()
     a.status, a.decided_at = "confirmed", datetime.now(UTC)

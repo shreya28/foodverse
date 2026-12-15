@@ -183,19 +183,15 @@ because test payments move no money.
 
 ## Swiggy MCP
 
-`backend/app/integrations/swiggy_mcp.py` is a **read-only** MCP client. It speaks streamable-HTTP
-JSON-RPC to the Swiggy Builders Club servers (`/food`, `/im`, `/dineout`, `/scenes`).
+`backend/app/integrations/swiggy_mcp.py` is a **read-only** MCP client for the Swiggy Builders Club servers (`/food`, `/dineout`, …), speaking streamable-HTTP JSON-RPC.
 
-- It is based on the public Builders Club docs. Access uses OAuth 2.1 with PKCE, and there is no
-  static API key, so you must supply an approved user access token as `SWIGGY_MCP_ACCESS_TOKEN`.
-- Per-tool argument schemas are not published, so the adapter calls `tools/list` and only sends
-  arguments that appear in each tool's `inputSchema`.
-- Only documented discovery tools are allow-listed. Carts, ordering and payments are deliberately
-  not implemented.
-- **Current limitation:** with `DATA_MODE=mcp` the adapter is configured and `search_food()` is
-  available, but recommendations still rank the seeded catalogue. The UI says "Demo data (Swiggy MCP
-  configured)" and does not claim live results. Mapping MCP results into the catalogue schema is
-  future work.
+- **Sign in locally:** `python -m app.mcp_login` registers FoodVerse as an OAuth client (Dynamic Client Registration), opens Swiggy's own phone + OTP page, and receives the code on `http://localhost:8765/callback` (OAuth 2.1 with PKCE). The token is stored outside the repo at `~/.foodverse/swiggy_mcp_token.json` and refreshed automatically. `--check` verifies it; `--logout` revokes it. On a server, set `SWIGGY_MCP_ACCESS_TOKEN` instead.
+- **Turn it on:** `DATA_MODE=mcp`. The header then reads "Live Swiggy + demo data".
+- **What uses live data:** the Crave AI agents (a "Swiggy live search" agent whose picks lead the result) and Crave AI chat (a "Live on Swiggy near campus" section). Searches use the campus location (`CAMPUS_LATITUDE`/`CAMPUS_LONGITUDE`), never the student's saved Swiggy addresses.
+- **Rules on live dishes:** price cap, Swiggy's veg flag, in stock, delivery time (plus 10 min to eat) against the time available, and allergy/dislike words in dish names. Swiggy doesn't provide spice level, ingredients or nutrition, so those are never claimed; sponsored listings are labelled.
+- **Never:** carts, orders, payments, table bookings or address tools. Only allow-listed search tools can be called.
+- **Fallback:** if Swiggy is unreachable, rate-limited or returns nothing that fits, the clearly labelled demo catalogue is used and the reason is shown.
+- **Still demo:** Discover, Last Call, Experiences, NutriLens and the production deployment (which has no Swiggy token).
 
 ## Tests
 

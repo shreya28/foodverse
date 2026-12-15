@@ -77,6 +77,20 @@ def _message_payload(m: ConversationMessage, db: Session, user: User, now: datet
     return data
 
 
+def _live_section(db: Session, user: User, intent: CraveIntent, cap) -> dict | None:
+    """Live Swiggy dishes near campus (MCP mode only), with the student's hard rules applied."""
+    from app.models import FoodPreference
+    from app.services import live_swiggy
+    from app.services.preference_engine import DnaView
+
+    if not live_swiggy.enabled():
+        return None
+    dna = DnaView.from_model(db.scalar(select(FoodPreference).where(FoodPreference.user_id == user.id)))
+    res = live_swiggy.live_dishes(intent, diet_type=dna.diet_type, allergies=dna.allergies, dislikes=dna.dislikes,
+                                  cap=cap, limit=3, preferred_cuisines=dna.cuisines)
+    return res.payload()
+
+
 def _template_explanation(intent: CraveIntent, result: RankResult) -> str:
     if not result.items:
         return ""
@@ -228,6 +242,8 @@ def send_message(
 
     # 3-7. Food DNA, Pocket, catalogue, Last Call, constraints, ranking
     result = rank(db, user, intent, now, limit=5)
+    live = _live_section(db, user, intent, result.price_cap)
+    from app.services import live_swiggy
 
     # 8. explanation (LLM only rephrases facts we pass it)
     if result.items:
@@ -243,6 +259,10 @@ def send_message(
         explanation = (llm_provider.explain(text, facts, {"local_time": result.context["local_time"], "price_cap": result.price_cap}) if engine == "llm" else None) or _template_explanation(intent, result)
     else:
         explanation = _no_result_reply(result, intent)
+    if live and live["dishes"]:
+        top = live["dishes"][0]
+        explanation += (f" Live on Swiggy near campus: {top['name']} from {top['restaurant']['name']} at {live_swiggy.inr(top['price'])}"
+                        + (f", delivering in about {top['delivery_minutes']:.0f} min." if top.get("delivery_minutes") else "."))
 
     if conv.title == "New craving":
         conv.title = text[:60] + ("…" if len(text) > 60 else "")
@@ -263,6 +283,7 @@ def send_message(
             "price_cap": result.price_cap,
             "price_cap_source": result.price_cap_source,
             "follow_ups": _follow_ups(intent, result),
+            "live": live,
         },
     )
     db.add(assistant)

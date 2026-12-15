@@ -27,10 +27,11 @@ import app.rag.retrieval  # noqa: F401
 import app.services.recommendation  # noqa: F401
 from app.agents.base import AgentContext, Permission, Tools, execute
 from app.agents.specialists import AGENTS
+from app.services.live_swiggy import inr
 from app.integrations import llm_provider
 from app.models.agents import AgentStep, AgentTask
 
-ORDER = ["food_dna", "budget", "discovery", "availability", "nutrition", "last_call", "experience_planning"]
+ORDER = ["food_dna", "budget", "discovery", "swiggy_live", "availability", "nutrition", "last_call", "experience_planning"]
 ALWAYS = {"food_dna", "budget", "discovery", "availability", "nutrition"}
 OPTIONAL = {"last_call", "experience_planning"}
 
@@ -84,6 +85,11 @@ def plan(message: str, request: dict, ai_key: str | None, db: Session) -> tuple[
     if request["wants_savings"] or (request["stated_budget"] is not None and request["stated_budget"] <= 150):
         chosen.add("last_call")
         reasons["last_call"] = "request or budget suggests saving money"
+    from app.services import live_swiggy
+
+    if live_swiggy.enabled():
+        chosen.add("swiggy_live")
+        reasons["swiggy_live"] = "Swiggy MCP is connected: search live dishes near campus"
     if request["wants_group"]:
         chosen.add("experience_planning")
         reasons["experience_planning"] = "request mentions a group"
@@ -176,10 +182,19 @@ def compose(ctx: AgentContext, trace: list[dict], use_llm: bool = False) -> dict
         if d:
             why.append(f"Last Call: ₹{d['price']:.0f} instead of ₹{d['original_price']:.0f}")
         picks.append({**c, "why": why, "availability": a, "nutrition": n, "deal": d})
+    live = r.get("swiggy_live")
+    source = "demo"
+    if live is not None and live.get("available") and live.get("dishes"):
+        picks, source = [_live_pick(d, ctx.request.get("minutes_available")) for d in live["dishes"][:3]], "swiggy_live"
+        notes = []  # demo-catalogue notes don't apply to live picks
+    elif live is not None and not live.get("available"):
+        notes.append(live.get("reason") or "Swiggy live search was unavailable, so these come from the demo catalogue.")
+    elif live is not None:
+        notes.append("No live Swiggy dish near campus passed your rules, so these come from the demo catalogue.")
     if not picks:
         notes.append("No dish passed all your rules. Try a higher budget or fewer restrictions.")
     wanted = ctx.request["intent"].cuisines
-    if picks and wanted and picks[0]["cuisine"] not in wanted:
+    if source == "demo" and picks and wanted and picks[0]["cuisine"] not in wanted:
         names = " or ".join(c.replace("_", " ").title() for c in wanted)
         notes.append(f"No {names} dish fits your budget and time right now, so these are the closest matches.")
 
@@ -188,9 +203,10 @@ def compose(ctx: AgentContext, trace: list[dict], use_llm: bool = False) -> dict
         top = picks[0]
         price = top["deal"]["price"] if top.get("deal") else top["price"]
         tools = Tools(ctx, frozenset({Permission.PROPOSE_ACTION}))
+        ref = {"swiggy_item_id": top["id"]} if source == "swiggy_live" else {"food_item_id": top["id"]}
         proposals.append(tools.propose(
-            "log_expense", f"Log ₹{price:.0f} for {top['name']} in Pocket",
-            {"food_item_id": top["id"], "amount": price, "name": top["name"],
+            "log_expense", f"Log {inr(price)} for {top['name']} in Pocket",
+            {**ref, "source": source, "amount": price, "name": top["name"], "restaurant": top["restaurant"],
              "category": "late_night" if ctx.now.hour >= 22 or ctx.now.hour < 5 else "meals"}))
 
     budget = r["budget"]
@@ -202,13 +218,36 @@ def compose(ctx: AgentContext, trace: list[dict], use_llm: bool = False) -> dict
         if worded:
             summary, summary_source = worded, "llm"
     return {
-        "summary": summary, "summary_source": summary_source, "picks": picks, "notes": notes,
+        "summary": summary, "summary_source": summary_source, "picks": picks, "picks_source": source, "notes": notes,
+        "swiggy_live": None if live is None else {k: live.get(k) for k in ("available", "queries", "considered", "excluded", "source_note")},
         "budget": {k: budget.get(k) for k in ("cap", "cap_source", "spent_today", "remaining_month", "safe_daily_spend", "warnings")},
         "food_dna": {k: r["food_dna"].get(k) for k in ("hard_rules", "personalisation", "summary")},
         "last_call": r.get("last_call", {}).get("deals"),
         "experiences": r.get("experience_planning"),
         "proposed_actions": proposals, "trace": _trace(trace),
-        "disclaimer": "Demo catalogue: dishes, prices and timings are sample data. Nutrition values are estimates unless marked verified.",
+        "disclaimer": (live_swiggy_note() if source == "swiggy_live" else
+                       "Demo catalogue: dishes, prices and timings are sample data. Nutrition values are estimates unless marked verified."),
+    }
+
+
+def live_swiggy_note() -> str:
+    from app.services.live_swiggy import SOURCE_NOTE
+
+    return SOURCE_NOTE + " Nothing is ordered from FoodVerse; order in the Swiggy app if you want it."
+
+
+def _live_pick(d: dict, minutes: int | None) -> dict:
+    """A live Swiggy dish in the same shape as a catalogue pick. Unknown fields stay None, never guessed."""
+    eta = d.get("delivery_minutes")
+    return {
+        "id": d["id"], "source": "swiggy_live", "name": d["name"], "restaurant": d["restaurant"]["name"],
+        "restaurant_area": d["restaurant"]["area"], "distance_km": d["restaurant"]["distance_km"], "price": d["price"],
+        "cuisine": None, "spice_level": None, "score": d["score"], "why": d["why"], "rating": d["rating"] or d["restaurant"]["rating"],
+        "sponsored": d["sponsored"], "badge": d["badge"], "image_url": d["image_url"], "veg": d["veg"],
+        "availability": {"open": True, "label": "Open on Swiggy", "mode": "delivery", "ready_in_minutes": int(eta) if eta else None,
+                         "delivery_range": d["delivery_range"], "prep_minutes": None, "walk_minutes": None,
+                         "fits_time": True if not minutes else bool(eta and eta + 10 <= minutes)},
+        "nutrition": None, "deal": None, "reasons": d["why"],
     }
 
 
@@ -216,13 +255,17 @@ def _template(ctx: AgentContext, picks: list[dict], budget: dict, avail: dict | 
     if not picks:
         return "I couldn't find a dish that fits all your rules right now."
     top = picks[0]
-    parts = [f"Best fit: {top['name']} from {top['restaurant']} at ₹{top['price']:.0f}."]
+    live = top.get("source") == "swiggy_live"
+    parts = [f"Best fit{' on Swiggy right now' if live else ''}: {top['name']} from {top['restaurant']} at {inr(top['price'])}."]
     if budget.get("cap") is not None:
         parts.append(f"Everything shown is within ₹{budget['cap']:.0f}.")
-    if avail and avail.get("minutes_available") and top.get("availability"):
+    if live and top["availability"].get("ready_in_minutes"):
+        parts.append(f"Swiggy estimates delivery in about {top['availability']['ready_in_minutes']} minutes"
+                     + (", leaving time to eat before you need to go." if ctx.request.get("minutes_available") else "."))
+    elif avail and avail.get("minutes_available") and top.get("availability"):
         parts.append(f"It should be ready in about {top['availability']['ready_in_minutes']} minutes, leaving time to eat before you need to go.")
     if len(picks) > 1:
-        parts.append("Alternatives: " + ", ".join(f"{p['name']} (₹{p['price']:.0f})" for p in picks[1:]) + ".")
+        parts.append("Alternatives: " + ", ".join(f"{p['name']} ({inr(p['price'])})" for p in picks[1:]) + ".")
     return " ".join(parts)
 
 

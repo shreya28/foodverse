@@ -19,6 +19,7 @@ If the adapter is not configured, or any call fails, callers fall back to clearl
 import itertools
 import json
 import logging
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -61,6 +62,7 @@ class SwiggyMcpClient:
         self._ids = itertools.count(1)
         self._sessions: dict[str, str | None] = {}
         self._tools: dict[str, dict[str, dict]] = {}
+        self._lock = threading.Lock()  # one MCP session handshake per server, even with parallel searches
 
     @property
     def configured(self) -> bool:
@@ -128,6 +130,11 @@ class SwiggyMcpClient:
     def _ensure_session(self, server: str) -> None:
         if server in self._tools:
             return
+        with self._lock:
+            if server not in self._tools:
+                self._handshake(server)
+
+    def _handshake(self, server: str) -> None:
         self._rpc(server, "initialize", {
             "protocolVersion": "2025-06-18",
             "capabilities": {},
@@ -177,13 +184,13 @@ def status() -> dict:
     mode = "mcp" if s.mcp_enabled else "demo"
     return {
         "mode": mode,
-        "label": "Demo data (Swiggy MCP configured)" if mode == "mcp" else "Demo data",
+        "label": "Live Swiggy + demo data" if mode == "mcp" else "Demo data",
         "servers": list(SERVERS),
         "note": (
             "Seeded SRMIST demo catalogue. Restaurants, schedules, prices, deals and experiences are simulated."
             if mode == "demo"
-            else "Swiggy MCP credentials are set, but this prototype "
-            "still ranks the seeded demo catalogue. Live results are not merged into recommendations yet."
+            else "Crave AI and the agents search live Swiggy dishes near campus (read-only MCP). Discover, Last Call, "
+            "Experiences and nutrition still use the seeded demo catalogue."
         ),
     }
 
@@ -195,7 +202,7 @@ def search_food(query: str) -> McpResult | None:
         return None
     s = get_settings()
     try:
-        return c.call("food", "search_restaurants", {"query": query, "addressId": s.swiggy_mcp_address_id})
+        return c.call("food", "search_restaurants", {"query": query, "latitude": s.campus_latitude, "longitude": s.campus_longitude})
     except McpUnavailable as exc:
         log.info("Swiggy MCP unavailable, using demo data: %s", exc)
         return None

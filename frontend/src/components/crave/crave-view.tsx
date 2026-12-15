@@ -15,6 +15,7 @@ import { useDemoClock } from "@/lib/demo-clock";
 import { cn, dateLabel, label, rupees } from "@/lib/format";
 import { useMeta } from "@/lib/queries";
 import type { ChatMessage, Conversation } from "@/lib/types";
+import { LiveSection } from "@/components/live/live-dishes";
 import { RecCard } from "./rec-card";
 
 const EXAMPLES = [
@@ -103,6 +104,7 @@ function AssistantMessage({ m, onOpen, onSend, onChanged, last }: { m: ChatMessa
             ))}
           </motion.div>
         )}
+        {meta?.live && <LiveSection live={meta.live} />}
         {last && meta && meta.follow_ups.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {meta.follow_ups.map((f) => (

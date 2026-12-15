@@ -29,6 +29,7 @@ class Permission(StrEnum):
     READ_OWN_HISTORY = "read_own_history"
     SEARCH_KNOWLEDGE = "search_knowledge"
     PROPOSE_ACTION = "propose_action"
+    READ_LIVE_SWIGGY = "read_live_swiggy"  # read-only Swiggy MCP search around campus
 
 
 class PermissionDenied(Exception):
@@ -122,6 +123,13 @@ class Tools:
         from app.ml.budget_prediction.forecast import forecast_for_user
 
         return forecast_for_user(self._ctx.db, self._ctx.user.id, self._ctx.now.date())
+
+    # ---- live Swiggy (read-only MCP search; no carts, orders or bookings)
+    def live_dishes(self, intent, **rules):
+        self._need(Permission.READ_LIVE_SWIGGY, "swiggy_search_menu")
+        from app.services.live_swiggy import live_dishes
+
+        return live_dishes(intent, **rules)
 
     # ---- knowledge
     def knowledge(self, query: str, **filters) -> list:

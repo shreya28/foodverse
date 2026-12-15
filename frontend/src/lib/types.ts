@@ -176,8 +176,37 @@ export interface ChatMessage {
     price_cap: number | null;
     price_cap_source: "request" | "pocket" | "food_dna" | null;
     follow_ups: string[];
+    live?: LiveResult | null;
   } | null;
   recommendations?: FoodItem[];
+}
+
+/** A dish from Swiggy MCP search. Spice, cuisine, ingredients and nutrition are not provided by Swiggy. */
+export interface LiveDish {
+  id: string;
+  source: "swiggy_live";
+  name: string;
+  price: number;
+  veg: boolean;
+  rating: number | null;
+  badge: string | null;
+  image_url: string | null;
+  restaurant: { id: string; name: string; area: string; rating: number | null; rating_count: string | null; distance_km: number | null };
+  sponsored: boolean;
+  delivery_minutes: number | null;
+  delivery_range: string | null;
+  why: string[];
+  score: number;
+}
+
+export interface LiveResult {
+  available: boolean;
+  queries: string[];
+  dishes: LiveDish[];
+  considered: number;
+  excluded: Record<string, number>;
+  reason: string;
+  source_note: string;
 }
 
 export interface Conversation {

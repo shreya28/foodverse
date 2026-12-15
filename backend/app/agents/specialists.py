@@ -85,6 +85,29 @@ class DiscoveryAgent(Agent):
         }
 
 
+class SwiggyLiveAgent(Agent):
+    name, title = "swiggy_live", "Swiggy live search"
+    purpose = ("Searches live Swiggy dishes around campus (read-only MCP) and applies the hard rules Swiggy's data "
+               "supports: price cap, veg flag, in stock, delivery time, and allergy/dislike words in dish names.")
+    permissions = frozenset({P.READ_LIVE_SWIGGY})
+    timeout_ms = 9000  # network-bound: two parallel Swiggy searches
+    max_retries = 0  # don't repeat calls against Swiggy's rate limits; demo fallback instead
+
+    def run(self, ctx: AgentContext, tools: Tools) -> dict:
+        dna = ctx.results.get("food_dna", {})
+        res = tools.live_dishes(
+            ctx.request["intent"], diet_type=dna.get("diet_type", "any"), allergies=dna.get("allergies", []),
+            dislikes=dna.get("dislikes", []), cap=ctx.results.get("budget", {}).get("cap"),
+            minutes_available=ctx.request.get("minutes_available"), limit=5, preferred_cuisines=dna.get("cuisines", []))
+        out = res.payload()
+        if not res.available:
+            out["summary"] = res.reason
+        else:
+            out["summary"] = (f"Searched Swiggy for {', '.join(repr(q) for q in res.queries)} near campus: "
+                              f"{len(res.dishes)} of {res.considered} live dishes passed your rules.")
+        return out
+
+
 class AvailabilityAgent(Agent):
     name, title = "availability", "Availability"
     purpose = "Checks each candidate is open now and can be collected and eaten in the time the student has."
@@ -169,5 +192,5 @@ class ExperiencePlanningAgent(Agent):
                 "summary": f"{len(picks[:3])} experience(s) fit a group of {group}" + (f" within ₹{cap:.0f} each." if cap else ".")}
 
 
-AGENTS: dict[str, Agent] = {a.name: a for a in (FoodDnaAgent(), BudgetAgent(), DiscoveryAgent(), AvailabilityAgent(),
+AGENTS: dict[str, Agent] = {a.name: a for a in (FoodDnaAgent(), BudgetAgent(), DiscoveryAgent(), SwiggyLiveAgent(), AvailabilityAgent(),
                                                  NutritionAgent(), LastCallAgent(), ExperiencePlanningAgent())}

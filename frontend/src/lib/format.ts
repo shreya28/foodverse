@@ -11,6 +11,11 @@ const inr2 = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR"
 /** ₹1,650 (Indian digit grouping). */
 export const rupees = (n: number | null | undefined, precise = false) => (n == null ? "—" : (precise ? inr2 : inr).format(n));
 
+const inrPaise = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** A shop price as given: ₹70, or ₹112.50 when it has paise (matches the backend's wording). */
+export const price = (n: number) => (n % 1 ? inrPaise : inr).format(n);
+
 export const CUISINE_LABELS: Record<string, string> = {
   south_indian: "South Indian",
   north_indian: "North Indian",
