@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     data_mode: Literal["demo", "mcp"] = "demo"
     swiggy_mcp_base_url: str = "https://mcp.swiggy.com"
     swiggy_mcp_access_token: str | None = None
+    # Local sign-in (python -m app.mcp_login) stores tokens here, outside the repo and OneDrive.
+    swiggy_mcp_token_file: str = "~/.foodverse/swiggy_mcp_token.json"
     swiggy_mcp_address_id: str | None = None
     swiggy_mcp_timeout_seconds: float = 8.0
 
@@ -116,7 +118,11 @@ class Settings(BaseSettings):
 
     @property
     def mcp_enabled(self) -> bool:
-        return self.data_mode == "mcp" and bool(self.swiggy_mcp_access_token)
+        if self.data_mode != "mcp":
+            return False
+        from pathlib import Path
+
+        return bool(self.swiggy_mcp_access_token) or Path(self.swiggy_mcp_token_file).expanduser().is_file()
 
 
 @lru_cache

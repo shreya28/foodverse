@@ -2,8 +2,9 @@
 
 Source: https://mcp.swiggy.com/builders/docs/ (read 2026-12-08). What the docs state:
   * Servers speak MCP over streamable HTTP (JSON-RPC): /food, /im (Instamart), /dineout, /scenes.
-  * Auth is OAuth 2.1 with PKCE (phone + OTP sign-in). There is no static API key. A user access
-    token obtained through that flow must be supplied as SWIGGY_MCP_ACCESS_TOKEN.
+  * Auth is OAuth 2.1 with PKCE (phone + OTP sign-in). There is no static API key. Locally, sign in
+    with `python -m app.mcp_login` (app/integrations/swiggy_oauth.py); on a server, supply a user
+    access token as SWIGGY_MCP_ACCESS_TOKEN.
   * Production access requires approval at /builders/access/; localhost development is allowed.
   * Per-tool input schemas are NOT published on the overview pages, so this adapter never guesses
     parameters: it calls `tools/list`, reads each tool's inputSchema and only sends arguments whose
@@ -24,6 +25,7 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
+from app.integrations import swiggy_oauth
 
 log = logging.getLogger("foodverse.mcp")
 
@@ -50,10 +52,11 @@ class McpResult:
 
 
 class SwiggyMcpClient:
-    def __init__(self) -> None:
+    def __init__(self, force: bool = False) -> None:
         s = get_settings()
         self.base = s.swiggy_mcp_base_url.rstrip("/")
-        self.token = s.swiggy_mcp_access_token
+        self.force = force  # verification from the CLI, regardless of DATA_MODE
+        self.token: str | None = None
         self.timeout = s.swiggy_mcp_timeout_seconds
         self._ids = itertools.count(1)
         self._sessions: dict[str, str | None] = {}
@@ -61,7 +64,7 @@ class SwiggyMcpClient:
 
     @property
     def configured(self) -> bool:
-        return get_settings().mcp_enabled
+        return self.force or get_settings().mcp_enabled
 
     def _headers(self, server: str) -> dict[str, str]:
         h = {
@@ -88,15 +91,19 @@ class SwiggyMcpClient:
     def _rpc(self, server: str, method: str, params: dict | None = None, notify: bool = False) -> Any:
         if not self.configured:
             raise McpUnavailable("Swiggy MCP is not configured")
+        if self.token is None:
+            self.token = swiggy_oauth.current_access_token()
+            if not self.token:
+                raise McpUnavailable("no Swiggy access token (run python -m app.mcp_login)")
         body: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
         if params is not None:
             body["params"] = params
         if not notify:
             body["id"] = next(self._ids)
-        try:
-            resp = httpx.post(f"{self.base}/{SERVERS[server]}", json=body, headers=self._headers(server), timeout=self.timeout)
-        except httpx.HTTPError as exc:
-            raise McpUnavailable(f"network error: {type(exc).__name__}") from exc
+        resp = self._post(server, body)
+        if resp.status_code == 401 and (fresh := swiggy_oauth.force_refresh()):
+            self.token = fresh  # one refresh, then retry once
+            resp = self._post(server, body)
         if resp.status_code == 401:
             raise McpUnavailable("access token rejected or expired")
         if resp.status_code == 429:
@@ -111,6 +118,12 @@ class SwiggyMcpClient:
         if "error" in payload:
             raise McpUnavailable(f"MCP error {payload['error'].get('code')}: {payload['error'].get('message')}")
         return payload.get("result")
+
+    def _post(self, server: str, body: dict) -> httpx.Response:
+        try:
+            return httpx.post(f"{self.base}/{SERVERS[server]}", json=body, headers=self._headers(server), timeout=self.timeout)
+        except httpx.HTTPError as exc:
+            raise McpUnavailable(f"network error: {type(exc).__name__}") from exc
 
     def _ensure_session(self, server: str) -> None:
         if server in self._tools:
