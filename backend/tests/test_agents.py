@@ -179,3 +179,15 @@ def test_unknown_task_and_validation(client, anon):
     assert client.get(f"/api/v1/agents/tasks/{uuid.uuid4()}").status_code == 404
     assert client.post("/api/v1/agents/orchestrate", json={"message": "x"}).status_code == 422
     assert anon.post("/api/v1/agents/orchestrate", json={"message": "spicy food"}).status_code == 401
+
+
+def test_zero_cap_means_nothing_fits(db_user):
+    """Today's Pocket target used up gives a ₹0 cap; it must not be read as 'no limit'."""
+    from app.services.availability_engine import resolve_now
+    from app.services.intent import parse_rule_based
+    from app.services.recommendation import rank
+
+    db, user = db_user
+    intent = parse_rule_based("something spicy")
+    intent.max_price = 0
+    assert rank(db, user, intent, resolve_now(), limit=5).items == []

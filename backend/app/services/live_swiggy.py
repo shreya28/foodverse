@@ -63,7 +63,10 @@ def queries_for(intent, preferred_cuisines: list[str] | None = None) -> list[str
     qs: list[str] = []
     for k in intent.keywords[:2]:
         qs.append(k)
-    for c in list(intent.cuisines) + list(preferred_cuisines or []):
+    # Food DNA cuisines only fill in when the request names no cuisine or dish: "South Indian" must not
+    # also search noodles just because the student likes Chinese.
+    asked = list(intent.cuisines)
+    for c in asked if (asked or qs) else list(preferred_cuisines or []):
         q = CUISINE_QUERIES.get(c)
         if q and q not in qs:
             qs.append(q)

@@ -246,11 +246,15 @@ function ContextPanel({ last }: { last?: ChatMessage }) {
         </p>
         <p className="mt-1">
           {meta?.ai.enabled
-            ? "An LLM reads your request. Dishes, prices and availability always come from the catalogue, never from the model."
-            : "No AI key is configured, so requests are understood by deterministic rules. Results come from the same catalogue."}
+            ? "An LLM reads your request. Dishes, prices and availability always come from data, never from the model."
+            : "No AI key is configured, so requests are understood by deterministic rules. Results come from the same data."}
         </p>
         {meta?.ai.notice && <p className="mt-2">{meta.ai.notice}</p>}
-        <p className="mt-2">{meta?.data_source.label}. Prices and availability are demo data.</p>
+        <p className="mt-2">
+          {meta?.data_source.mode === "mcp"
+            ? "Live Swiggy + demo data. Cards marked Live from Swiggy use Swiggy's prices and delivery times; everything else is demo data."
+            : `${meta?.data_source.label ?? "Demo data"}. Prices and availability are demo data.`}
+        </p>
       </Card>
     </div>
   );

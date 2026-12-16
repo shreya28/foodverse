@@ -69,7 +69,7 @@ export function LiveSection({ live }: { live: LiveResult }) {
           {live.dishes.length} of {live.considered} passed your rules · searched {live.queries.map((q) => `"${q}"`).join(", ")}
         </span>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {live.dishes.map((d) => (
           <LiveDishCard key={d.id} d={d} />
         ))}

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, errorMessage } from "./api";
 import { useDemoClock } from "./demo-clock";
+import { price } from "./format";
 
 /* ------------------------------------------------------------------ agents */
 
@@ -89,7 +90,7 @@ export function useDecideAction() {
       api.post<{ status: string; amount?: number }>(`/api/v1/agents/actions/${id}/${confirm ? "confirm" : "decline"}`),
     onSuccess: (r) => {
       if (r.status === "confirmed") {
-        toast.success(`Logged ₹${Math.round(r.amount ?? 0)} in Pocket`);
+        toast.success(`Logged ${price(r.amount ?? 0)} in Pocket`);
         qc.invalidateQueries({ predicate: (q) => ["pocket", "dashboard", "budget-forecast"].includes(String(q.queryKey[0])) });
       } else toast("Not logged");
     },

@@ -119,3 +119,11 @@ def test_crave_chat_adds_a_live_section(student_with_dna, live):
     msg = r.json()["assistant_message"]
     assert msg["meta"]["live"]["available"] and msg["meta"]["live"]["dishes"]
     assert "Live on Swiggy near campus" in msg["content"]
+
+
+def test_named_cuisine_is_not_diluted_by_food_dna():
+    from app.services.intent import parse_rule_based
+
+    intent = parse_rule_based("Something spicy and South Indian under ₹150")
+    assert live_swiggy.queries_for(intent, ["south_indian", "chinese"]) == ["spicy dosa"]
+    assert live_swiggy.queries_for(parse_rule_based("I'm hungry"), ["chinese", "biryani"]) == ["noodles", "biryani"]

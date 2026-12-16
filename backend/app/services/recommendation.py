@@ -95,9 +95,10 @@ def rank(
     priority = intent.nutrition_priority or dna.nutrition_priority
 
     # Price ceiling: explicit request > what is left today > Food DNA comfort range
-    hard_cap: float | None = float(intent.max_price) if intent.max_price else None
+    # A cap of ₹0 (today's Pocket target used up) is a real cap: nothing fits, never "no limit".
+    hard_cap: float | None = float(intent.max_price) if intent.max_price is not None else None
     soft_cap: float | None = None
-    cap_source = "request" if hard_cap else None
+    cap_source = "request" if hard_cap is not None else None
     if hard_cap is None:
         pocket_cap = budget_engine.meal_cap(pocket)
         if pocket_cap is not None and pocket_cap > 0:
