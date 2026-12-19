@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ArrowUp, Bot, CheckCircle2, Clock3, Dna, Leaf, ShieldCheck, Star, TimerOff, Wallet, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { LiveBadge } from "@/components/live/live-dishes";
+import { PoweredBySwiggy } from "@/components/live/powered-by-swiggy";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState, Skeleton, Textarea } from "@/components/ui/primitives";
 import { cn, label, CUISINE_LABELS, price, rupees } from "@/lib/format";
@@ -27,12 +27,11 @@ function PickCard({ p, rank }: { p: AgentPick; rank: number }) {
   const live = p.source === "swiggy_live";
   return (
     <Card className="p-4">
+      {/* Each live card is standalone, so it carries its own attribution, on its own row (Swiggy brand guidelines). */}
+      {live && <PoweredBySwiggy compact className="-ml-2 -mt-2 mb-1" />}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.12em] text-brand-600">
-            {rank === 0 ? "Best fit" : `Option ${rank + 1}`}
-            {live && <LiveBadge />}
-          </p>
+          <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-brand-600">{rank === 0 ? "Best fit" : `Option ${rank + 1}`}</p>
           <h3 className="truncate font-display text-base font-bold">{p.name}</h3>
           <p className="text-sm text-ink-500">
             {p.restaurant}

@@ -1,18 +1,11 @@
 "use client";
 
-import { Bike, Radio, Star } from "lucide-react";
+import { Bike, Star } from "lucide-react";
 import { DietMark, FoodImage } from "@/components/food/bits";
 import { Badge, Card } from "@/components/ui/primitives";
 import { price } from "@/lib/format";
 import type { LiveDish, LiveResult } from "@/lib/types";
-
-export function LiveBadge() {
-  return (
-    <Badge tone="success" title="Fetched just now from Swiggy through its MCP server">
-      <Radio className="size-3" aria-hidden /> Live from Swiggy
-    </Badge>
-  );
-}
+import { PoweredBySwiggy } from "./powered-by-swiggy";
 
 export function LiveDishCard({ d }: { d: LiveDish }) {
   const rating = d.rating ?? d.restaurant.rating;
@@ -62,13 +55,14 @@ export function LiveSection({ live }: { live: LiveResult }) {
   }
   return (
     <section aria-label="Live on Swiggy near campus" className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div>
         <p className="text-sm font-semibold">Live on Swiggy near campus</p>
-        <LiveBadge />
         <span className="text-2xs text-ink-500">
           {live.dishes.length} of {live.considered} passed your rules · searched {live.queries.map((q) => `"${q}"`).join(", ")}
         </span>
       </div>
+      {/* One badge for this clearly bounded group of Swiggy results, on its own row (Swiggy brand guidelines). */}
+      <PoweredBySwiggy className="-ml-2" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {live.dishes.map((d) => (
           <LiveDishCard key={d.id} d={d} />
