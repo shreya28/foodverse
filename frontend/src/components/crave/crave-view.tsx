@@ -252,7 +252,7 @@ function ContextPanel({ last }: { last?: ChatMessage }) {
         {meta?.ai.notice && <p className="mt-2">{meta.ai.notice}</p>}
         <p className="mt-2">
           {meta?.data_source.mode === "mcp"
-            ? "Live Swiggy + demo data. Cards marked Live from Swiggy use Swiggy's prices and delivery times; everything else is demo data."
+            ? "Live Swiggy + demo data. Results marked Powered by Swiggy use Swiggy's live prices and delivery times; everything else is demo data."
             : `${meta?.data_source.label ?? "Demo data"}. Prices and availability are demo data.`}
         </p>
       </Card>

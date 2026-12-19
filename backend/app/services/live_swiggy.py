@@ -25,7 +25,7 @@ log = logging.getLogger("foodverse.live")
 
 EAT_MINUTES = 10
 CACHE_SECONDS = 180
-SOURCE_NOTE = "Live from Swiggy (MCP). Prices and delivery times come from Swiggy; nutrition and spice level aren't provided."
+SOURCE_NOTE = "Live data from Swiggy MCP. Prices and delivery times come from Swiggy; nutrition and spice level aren't provided."
 
 # search_menu matches dish names, not cuisine names ("south indian" returns nothing, "dosa" does;
 # checked live 2026-12-15), so each cuisine maps to a common dish word.

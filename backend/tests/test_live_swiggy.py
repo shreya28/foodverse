@@ -97,7 +97,7 @@ def test_agents_lead_with_live_picks_and_log_them(student_with_dna, live):
     assert res["picks_source"] == "swiggy_live"
     assert [p["name"] for p in res["picks"]] and all(p["source"] == "swiggy_live" for p in res["picks"])
     assert all(p["price"] <= 150 and p["nutrition"] is None and p["spice_level"] is None for p in res["picks"])
-    assert "Live from Swiggy" in res["disclaimer"]
+    assert "Live data from Swiggy MCP" in res["disclaimer"]
     action = res["proposed_actions"][0]
     c = student_with_dna.post(f"/api/v1/agents/actions/{action['action_id']}/confirm")
     assert c.status_code == 200, c.text
