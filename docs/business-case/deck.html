@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swiggy FoodVerse · Business Case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: 1440px 810px; margin: 0; }
+  :root { --o: #fc8019; --o2: #ff5a1f; --ink: #1c1f26; --mute: #5b6170; --line: #ece5dd; --tint: #fff3e8; --tintb: #fbdcc2; --dark: #1f232c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #e9e6e2; font-family: Inter, "Segoe UI", Arial, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1440px; height: 810px; position: relative; background: #fff; overflow: hidden; padding: 46px 64px 0 68px; page-break-after: always; break-after: page; }
+  .slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: linear-gradient(180deg, var(--o), var(--o2)); }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 12px; font-family: Poppins, sans-serif; font-weight: 700; font-size: 19px; }
+  .brand .logo { width: 32px; height: 32px; border-radius: 8px; background: var(--o); color: #fff; display: grid; place-items: center; font-size: 16px; }
+  .brand small { font-family: Inter, sans-serif; font-weight: 400; font-size: 13px; color: var(--mute); margin-left: 6px; }
+  .tag { display: flex; align-items: center; gap: 10px; font-size: 12.5px; letter-spacing: .12em; color: var(--mute); font-weight: 600; }
+  .tag b { background: var(--o); color: #fff; border-radius: 999px; padding: 3px 11px; font-size: 13px; letter-spacing: 0; }
+  h1 { font-family: Poppins, sans-serif; font-weight: 800; font-size: 37px; line-height: 1.16; letter-spacing: -.01em; margin: 26px 0 8px; max-width: 1240px; }
+  h1 em { font-style: normal; color: var(--o); }
+  .lede { font-size: 16px; color: #3a3f4b; line-height: 1.5; max-width: 1180px; margin: 0 0 20px; }
+  .grid { display: grid; gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; background: #fff; }
+  .tint { background: var(--tint); border-color: var(--tintb); }
+  .dark { background: var(--dark); color: #e7e9ef; border: 0; }
+  .label { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; color: var(--o); margin: 0 0 10px; text-transform: uppercase; }
+  .dark .label { color: var(--o); }
+  p { margin: 0; }
+  .small { font-size: 13.5px; line-height: 1.5; color: #3a3f4b; }
+  .dark .small { color: #c9cdd8; }
+  .ph { background: #fff1a3; color: #5a4a00; border-radius: 4px; padding: 1px 6px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .chip { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  .chip.green { background: #e3f4ea; color: #1d7a45; }
+  .chip.amber { background: #fff1d6; color: #9a5b00; }
+  .foot { position: absolute; left: 68px; right: 64px; bottom: 22px; border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; gap: 30px; font-size: 11.5px; color: #6b7080; }
+  sup { font-size: 9px; }
+
+  /* slide 1 */
+  .s1 { grid-template-columns: 438px 480px 1fr; }
+  .cons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cons .c { background: var(--tint); border: 1px solid var(--tintb); border-radius: 14px; padding: 13px 14px; }
+  .cons h3 { margin: 0 0 5px; font-family: Poppins, sans-serif; font-size: 17px; }
+  .num { display: flex; gap: 12px; margin-top: 12px; }
+  .num i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--o); color: #fff; font-style: normal; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+  .num p { font-size: 13.8px; line-height: 1.45; color: #e7e9ef; }
+  .num b { color: #fff; }
+  .hl { color: var(--o); font-weight: 700; }
+  .big { font-family: Poppins, sans-serif; font-weight: 800; font-size: 44px; color: var(--o); line-height: 1; }
+
+  /* slide 2 */
+  .s2 { grid-template-columns: 520px 1fr; }
+  .dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .dims div { background: #2b303b; border-radius: 10px; padding: 11px 13px; font-size: 13px; color: #c9cdd8; }
+  .dims b { display: block; color: var(--o); font-size: 14px; margin-bottom: 2px; }
+  .formula { background: #fff; color: var(--ink); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 14px; }
+  .formula div { font-family: Poppins, sans-serif; font-weight: 800; font-size: 27px; }
+  .formula small { color: var(--mute); font-size: 12px; }
+  .mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .mods .card { padding: 15px 16px; }
+  .mods h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .1em; color: var(--o); }
+  .tech { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .tech span { background: var(--tint); border: 1px solid var(--tintb); color: #b4520a; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
+  code { font-family: Consolas, monospace; font-size: 12.5px; background: #f3efe9; padding: 0 4px; border-radius: 4px; }
+
+  /* slide 3 */
+  .s3 { grid-template-columns: 386px 1fr; }
+  .bubble { background: #fff; border: 1px solid var(--tintb); border-radius: 12px; padding: 13px 15px; font-size: 13.5px; line-height: 1.5; margin-top: 12px; }
+  .bubble.ai { background: var(--dark); color: #e7e9ef; border: 0; }
+  .bubble.ai b { color: var(--o); }
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .steps i { width: 26px; height: 26px; border-radius: 50%; background: var(--o); color: #fff; font-style: normal; font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-bottom: 8px; }
+  .steps h4 { margin: 0 0 4px; font-family: Poppins, sans-serif; font-size: 15px; }
+  .bar { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--o), #ffd9bd); margin-top: 14px; }
+  .trust { background: #e8f5ee; border: 1px solid #c6e6d3; border-radius: 14px; padding: 14px 18px; font-size: 13.5px; line-height: 1.5; }
+
+  /* slide 4 */
+  .s4 { grid-template-columns: 1fr 512px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { background: var(--dark); color: #fff; text-align: left; padding: 12px 16px; font-family: Poppins, sans-serif; font-size: 13px; }
+  td { padding: 12px 16px; border-bottom: 1px solid #f1ece6; vertical-align: top; line-height: 1.4; }
+  tr:nth-child(even) td { background: #fbf9f7; }
+  td:first-child { color: var(--o); font-weight: 700; width: 120px; }
+  ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; }
+
+  /* slide 5 */
+  .road { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .road .st { border-top: 4px solid #fbdcc2; padding-top: 10px; }
+  .road .st.done { border-top-color: var(--o); }
+  .road h4 { margin: 0 0 5px; font-family: Poppins, sans-serif; font-size: 15px; }
+  .s5 { grid-template-columns: 380px 1fr 400px; }
+  .cost div { display: flex; justify-content: space-between; font-size: 13.5px; padding: 5px 0; }
+  .cost .tot { border-top: 1px solid var(--line); font-weight: 700; margin-top: 4px; padding-top: 8px; }
+  .risk p { font-size: 13.4px; line-height: 1.45; margin-bottom: 8px; }
+  .metrics p { font-size: 14px; margin-bottom: 9px; font-weight: 600; color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ===================== 1 · CAMPUS INSIGHT ===================== -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><span class="logo">F</span>Swiggy FoodVerse <small>Your campus. Your cravings. Your budget.</small></div>
+    <div class="tag"><b>01</b>CAMPUS INSIGHT</div>
+  </div>
+  <h1>Every campus meal is a trade-off between <em>budget, time, taste and health</em>, and students juggle it across separate apps.</h1>
+  <p class="lede">At SRM KTR, a student deciding what to eat between classes checks prices, delivery time, what's open and what they feel like, and keeps a mental note of how much money is left for the month. No single experience brings these together.</p>
+  <div class="grid s1">
+    <div class="card">
+      <p class="label">The four constraints</p>
+      <div class="cons">
+        <div class="c"><h3>₹ Budget</h3><p class="small">Fixed daily and monthly allowance; spending is rarely tracked.</p></div>
+        <div class="c"><h3>⏱ Time</h3><p class="small">Short gaps between classes; long waits mean skipped meals.</p></div>
+        <div class="c"><h3>🌶 Taste</h3><p class="small">Strong cuisine and flavour preferences that search doesn't remember.</p></div>
+        <div class="c"><h3>🥗 Health</h3><p class="small">Little reliable nutrition information at the point of choice.</p></div>
+      </div>
+      <p class="small" style="margin-top:14px">Two more unmet needs: <b>discovering affordable deals</b> (incl. surplus food) and <b>planning group food occasions</b> on a shared budget.</p>
+    </div>
+    <div class="card dark">
+      <p class="label">Survey insights · SRM KTR student food survey</p>
+      <p class="small"><span class="chip green">n = 149</span> Anonymous campus survey across all years; 50% live in hostels, 34% are day scholars, 15% in PGs or rented rooms.</p>
+      <div class="num"><i>1</i><p><b>Budget:</b> <span class="hl">77%</span> overspend their food budget at least sometimes, yet only <span class="hl">11%</span> track spending regularly and <span class="hl">36%</span> never do.</p></div>
+      <div class="num"><i>2</i><p><b>Habit &amp; time:</b> <span class="hl">60%</span> order food at least weekly, and <span class="hl">48%</span> take over 5 minutes to decide what to eat.</p></div>
+      <div class="num"><i>3</i><p><b>Pain points:</b> staying within budget (<span class="hl">47%</span>), delivery or waiting time (<span class="hl">37%</span>) and finding what's open (<span class="hl">28%</span>) lead the list.</p></div>
+      <div class="num"><i>4</i><p><b>Demand:</b> <span class="hl">85%</span> would consider discounted surplus food; <span class="hl">50%</span> rate an AI food assistant 4–5 of 5. Top wanted features: nutrition comparisons and group meal planning.</p></div>
+      <p class="label" style="margin-top:16px">How it shaped the solution</p>
+      <p class="small">Budget and delivery time came up most, so <b style="color:#fff">Pocket</b> caps every pick and the agents check <b style="color:#fff">delivery time against the next class</b>; nutrition gaps led to NutriLens' <b style="color:#fff">verified vs estimate</b> labels.</p>
+    </div>
+    <div class="grid" style="gap:14px">
+      <div class="card"><p class="label">Why Swiggy, why now</p><p class="big">4.5 cr</p><p class="small" style="margin-top:8px">students enrolled in Indian higher education in 2023-24, a record high.<sup>1</sup></p></div>
+      <div class="card"><p class="big">55 kg</p><p class="small" style="margin-top:8px">of household food wasted per person per year in India; reducing surplus waste is a national goal.<sup>2</sup></p></div>
+      <div class="card tint"><p class="small"><b>Natural fit:</b> Swiggy already reaches students through Swiggy Student Rewards. FoodVerse turns that reach into a daily habit.</p></div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Sources: <sup>1</sup> AISHE 2023-24, Ministry of Education · <sup>2</sup> UNEP Food Waste Index Report 2024 · Survey: SRM KTR Student Food Habits Survey (anonymous Google Form), <span style="white-space:nowrap">n = 149, Dec 2026</span></span>
+    <span style="white-space:nowrap">Team <b>Aurora</b> · SRM IST, Kattankulathur · Food for Thought 2.0</span>
+  </div>
+</section>
+
+<!-- ===================== 2 · PROPOSED SOLUTION ===================== -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><span class="logo">F</span>Swiggy FoodVerse</div>
+    <div class="tag"><b>02</b>PROPOSED SOLUTION</div>
+  </div>
+  <h1>FoodVerse: an AI <em>Student Food Decision Engine</em> inside Swiggy, powering seven student modules.</h1>
+  <div class="grid s2" style="margin-top:12px">
+    <div class="card dark" style="padding:24px">
+      <p class="label">The core innovation</p>
+      <p style="font-family:Poppins,sans-serif;font-weight:700;font-size:21px;color:#fff">One engine, four dimensions</p>
+      <div class="dims">
+        <div><b>Affordability</b>Budget left, spend history</div>
+        <div><b>Personalisation</b>Food DNA, feedback</div>
+        <div><b>Availability</b>Open now, delivery and pickup time</div>
+        <div><b>Food intelligence</b>Nutrition, demand</div>
+      </div>
+      <div class="formula"><div>S = 0.35P + 0.25B + 0.20A + 0.20N</div><small>Preference · Budget · Availability · Nutrition match</small></div>
+      <p class="small">Allergies, diet rules and the budget cap are applied as <b style="color:#fff">hard filters before ranking</b>. Weights are starting assumptions, tuned with pilot feedback.</p>
+    </div>
+    <div class="grid" style="gap:12px">
+      <div class="mods">
+        <div class="card"><h4>CRAVE AI</h4><p class="small">Ask in plain words; agents return explained, budget-aware picks, including live Swiggy dishes.</p></div>
+        <div class="card"><h4>SWIGGY 24/7</h4><p class="small">Time-aware discovery: what's open and fast between classes.</p></div>
+        <div class="card"><h4>POCKET</h4><p class="small">Food budget tracker with alerts and month-end forecasts.</p></div>
+        <div class="card"><h4>FOOD DNA</h4><p class="small">A taste profile the student controls; learns from feedback.</p></div>
+        <div class="card"><h4>NUTRILENS</h4><p class="small">Nutrition and comparisons, marked verified vs estimated.</p></div>
+        <div class="card"><h4>LAST CALL</h4><p class="small">Discounted surplus food from partner restaurants, with pickup windows.</p></div>
+        <div class="card"><h4>EXPERIENCES</h4><p class="small">Group meals, birthdays and food trails on a shared budget.</p></div>
+        <div class="card tint"><p class="small"><b>Different because it's integrated:</b> each feature exists somewhere; one engine across all is new for students.</p></div>
+      </div>
+      <div class="card">
+        <p class="label">How it's built</p>
+        <div class="tech">
+          <span>Custom multi-agent orchestrator (8 agents)</span><span>RAG on PostgreSQL + pgvector</span><span>ML ranking &amp; budget forecasting</span><span>FastAPI · Next.js</span><span>Swiggy MCP: Food (live) · Dineout (verified)</span>
+        </div>
+        <p class="small">The LLM handles language and explanations; ML models and rule-based services handle ranking and money. The prototype combines a seeded campus catalogue with <b>live Swiggy data</b>: Crave AI's agents and chat call the Food MCP tool <code>search_menu</code> around SRM KTR, read-only, with no carts or orders. Dineout tools are connected and verified, not yet used.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Pocket and Food DNA are FoodVerse-owned. Last Call needs restaurant partners and is not an existing Swiggy MCP endpoint.</span>
+    <span>Swiggy FoodVerse · Food for Thought 2.0</span>
+  </div>
+</section>
+
+<!-- ===================== 3 · USER JOURNEY ===================== -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><span class="logo">F</span>Swiggy FoodVerse</div>
+    <div class="tag"><b>03</b>USER JOURNEY &amp; EXPERIENCE</div>
+  </div>
+  <h1>From "I have <em>₹150</em> and 30 minutes" to a confident choice in one conversation.</h1>
+  <div class="grid s3" style="margin-top:22px">
+    <div class="card tint">
+      <p class="label">Student · illustrative persona</p>
+      <p class="small"><b>Priya, 2nd-year B.Tech, SRM KTR.</b> Lives in a hostel, ₹4,000/month food budget, loves spicy South Indian, class at 1:30 pm.</p>
+      <div class="bubble">"I have ₹150 left for today. Something spicy, preferably South Indian. Class in 30 minutes."</div>
+      <div class="bubble ai"><b>Crave AI:</b> Delivery plus eating won't fit 30 minutes, so the top pick is a walk-up option on campus, ready in about 20 minutes. With more time: <b>Guntur Kaaram Dosai</b>, ₹112.50 live on Swiggy, about 23 minutes. Confirm, and Pocket shows <b>₹37.50</b> left today.</div>
+      <p class="small" style="margin-top:8px;font-size:12px;color:#6b7080">Persona is illustrative; the answer reflects the prototype's live run on 16 Dec 2026.</p>
+    </div>
+    <div class="grid" style="gap:14px">
+      <div class="card">
+        <p class="label">Student journey · what happens behind one request</p>
+        <div class="steps">
+          <div><i>1</i><h4>Ask</h4><p class="small">Natural-language request in Crave AI.</p></div>
+          <div><i>2</i><h4>Understand</h4><p class="small">Reads the Food DNA rules and Pocket budget.</p></div>
+          <div><i>3</i><h4>Find</h4><p class="small">Agents search the catalogue, live Swiggy and Last Call.</p></div>
+          <div><i>4</i><h4>Rank</h4><p class="small">Hard filters, then the engine scores picks against time.</p></div>
+          <div><i>5</i><h4>Explain</h4><p class="small">Reasons for every pick; questions answered with cited sources.</p></div>
+          <div><i>6</i><h4>Confirm &amp; learn</h4><p class="small">Order in Swiggy; confirm to log in Pocket; feedback trains Food DNA.</p></div>
+        </div>
+        <div class="bar"></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card"><p class="label">Restaurant partner · Last Call</p><p class="small"><b>List surplus</b> → set discount and pickup window → <b>students reserve</b> → collect before expiry → see waste-saved insights.</p><p class="small" style="margin-top:8px">Benefit: recover value from unsold food and reach new student customers.</p></div>
+        <div class="card"><p class="label">Swiggy team · admin view</p><p class="small">Dashboard for agent runs, recommendation acceptance, data quality, pipeline health and model metrics.</p><p class="small" style="margin-top:8px">Benefit: measure the student segment and tune the engine safely.</p></div>
+      </div>
+      <div class="trust"><b>Trust by design:</b> no purchase or booking without explicit confirmation · student data isolated and minimal (DPDP Act, 2023) · nutrition marked verified vs estimated · live Swiggy picks labelled, sponsored listings flagged · answers cite their sources.</div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Prototype video: <a href="https://drive.google.com/file/d/1OXxKPxntMSLTXQZwSzvcGtdnQZwgH1JC/view?usp=sharing" style="color:inherit;font-weight:600">FoodVerse demo (Google Drive)</a></span>
+    <span>Swiggy FoodVerse · Food for Thought 2.0</span>
+  </div>
+</section>
+
+<!-- ===================== 4 · BUSINESS IMPACT ===================== -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><span class="logo">F</span>Swiggy FoodVerse</div>
+    <div class="tag"><b>04</b>BUSINESS IMPACT</div>
+  </div>
+  <h1>FoodVerse makes Swiggy the <em>daily food decision</em> for students, not just an occasional order.</h1>
+  <div class="grid s4" style="margin-top:22px">
+    <div class="card" style="padding:0;overflow:hidden">
+      <table>
+        <tr><th>Swiggy lever</th><th>How FoodVerse moves it</th><th>Metric we will track</th></tr>
+        <tr><td>Adoption</td><td>Budget-first picks win price-sensitive students who order rarely today</td><td>New student activations</td></tr>
+        <tr><td>Frequency</td><td>Answers the daily "what should I eat?" question between classes</td><td>Orders per student per week</td></tr>
+        <tr><td>Retention</td><td>Food DNA and Pocket get more useful the longer a student stays</td><td>Week-4 and week-8 retention</td></tr>
+        <tr><td>Revenue</td><td>Commissions on orders, Dineout and group bookings; new Last Call supply</td><td>GMV and take rate per student</td></tr>
+        <tr><td>Cost &amp; waste</td><td>Surplus food sold instead of discarded; fewer abandoned carts from budget shock</td><td>Surplus units collected</td></tr>
+        <tr><td>Experience</td><td>Explained, trustworthy picks with nutrition and budget context</td><td>Recommendation acceptance, CSAT</td></tr>
+      </table>
+    </div>
+    <div class="grid" style="gap:14px">
+      <div class="card dark"><p class="label">Value for each side</p><p class="small"><b style="color:#fff">Students:</b> eat well within budget, faster decisions, cheaper surplus deals.</p><p class="small" style="margin-top:8px"><b style="color:#fff">Restaurants:</b> student discovery and revenue from unsold food.</p><p class="small" style="margin-top:8px"><b style="color:#fff">Swiggy:</b> a sticky student segment and new marketplace supply.</p></div>
+      <div class="card"><p class="label">Revenue streams (to validate)</p><ul><li>Commission on orders and reservations</li><li>Sponsored discovery for campus restaurants</li><li>Last Call listing or transaction fees</li><li>Group experience booking commissions</li><li>Campus partnership programmes</li></ul></div>
+      <div class="card tint"><p class="label">Sizing model</p><p class="small">Campus students × adoption % × orders/week × avg order value. SRM KTR inputs are measured in the 8-week, 300-student pilot.</p></div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Impact figures will come from pilot data; no outcomes are assumed in this deck.</span>
+    <span>Swiggy FoodVerse · Food for Thought 2.0</span>
+  </div>
+</section>
+
+<!-- ===================== 5 · EXECUTION PLAN ===================== -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><span class="logo">F</span>Swiggy FoodVerse</div>
+    <div class="tag"><b>05</b>EXECUTION PLAN</div>
+  </div>
+  <h1>Pilot at <em>SRM KTR</em>, prove the metrics, then scale campus by campus.</h1>
+  <div class="card" style="margin-top:12px;padding:16px 22px">
+    <p class="label">Pilot roadmap · from 1 Feb 2027 · 8 weeks · 300 students</p>
+    <div class="road">
+      <div class="st done"><h4>1 · Validate</h4><p class="small">Campus survey confirms the pain points.</p><span class="chip green" style="margin-top:6px">Done · n = 149</span></div>
+      <div class="st done"><h4>2 · Prototype</h4><p class="small">Demo catalogue plus live Swiggy MCP search.</p><span class="chip green" style="margin-top:6px">Done</span></div>
+      <div class="st"><h4>3 · Test AI</h4><p class="small">Crave AI, Food DNA and budget picks with student testers.</p></div>
+      <div class="st"><h4>4 · Partners</h4><p class="small">Sign campus-adjacent restaurants.</p></div>
+      <div class="st"><h4>5 · Last Call</h4><p class="small">Pilot surplus listings with partners.</p></div>
+      <div class="st"><h4>6 · Measure &amp; scale</h4><p class="small">Chennai campuses, then national via Student Rewards.</p></div>
+    </div>
+  </div>
+  <div class="grid s5" style="margin-top:12px">
+    <div class="card">
+      <p class="label">Estimated pilot cost</p>
+      <div class="cost">
+        <div><span>Prototype to date (free tiers)</span><b>₹0</b></div>
+        <div><span>Cloud hosting &amp; database (2 months)</span><b>₹7,000</b></div>
+        <div><span>LLM &amp; embedding APIs (~50k requests)</span><b>₹5,000</b></div>
+        <div><span>Campus outreach &amp; research</span><b>₹8,000</b></div>
+        <div><span>Partner onboarding (~10 restaurants)</span><b>₹5,000</b></div>
+        <div><span>Contingency (~10%)</span><b>₹2,500</b></div>
+        <div class="tot"><span>Pilot total (estimate)</span><span>≈ ₹30,000</span></div>
+      </div>
+      <p class="label" style="margin-top:12px">Dependencies</p>
+      <p class="small">Swiggy MCP production access (Builders Club) · restaurant partners for Last Call · campus permission · verified nutrition data</p>
+    </div>
+    <div class="card risk">
+      <p class="label">Risks &amp; mitigations</p>
+      <p><b>Student data privacy</b> → consent, minimal data, isolated records, per DPDP Act 2023</p>
+      <p><b>AI gives wrong answers</b> → RAG grounding, source citations, verified vs estimated labels</p>
+      <p><b>Cold start, no history</b> → quick Food DNA onboarding and content-based picks</p>
+      <p><b>Too few Last Call partners</b> → start small near campus; run discovery without it</p>
+      <p><b>Surplus food safety</b> → partner verification, short pickup windows, auto-expiry</p>
+      <p><b>Unwanted actions by agents</b> → read-only Swiggy access; explicit confirmation before anything is logged or booked</p>
+    </div>
+    <div class="card dark metrics">
+      <p class="label">Success metrics · pilot targets</p>
+      <p>Active students <b>300</b></p>
+      <p>Recommendation acceptance <b>30%</b></p>
+      <p>Orders / student / week <b>2</b></p>
+      <p>Students within budget <b>70%</b></p>
+      <p>Surplus units collected <b>500</b></p>
+      <p>Week-4 retention <b>40%</b></p>
+      <p class="label" style="margin-top:14px">Team</p>
+      <p>Shreya Sudhakar <span style="font-weight:400;opacity:.75">· Agentic AI &amp; RAG</span></p>
+      <p>Prayag Priyadarshan Dash <span style="font-weight:400;opacity:.75">· Backend</span></p>
+      <p>Mohammed Faizan Ansari <span style="font-weight:400;opacity:.75">· ML &amp; Data</span></p>
+      <p>Anushka Dutta <span style="font-weight:400;opacity:.75">· Frontend</span></p>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Contact: shreya.sudhakar10@gmail.com</span>
+    <span>Swiggy FoodVerse · Food for Thought 2.0 · SRM IST, Kattankulathur</span>
+  </div>
+</section>
+
+</body>
+</html>
