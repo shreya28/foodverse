@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>FoodVerse: technical explainer</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --brand: #fc8019; --brand-deep: #c25214; --brand-soft: #fff0e4;
+    --bg: #ffffff; --panel: #f7f5f2; --panel-2: #fffaf5; --ink: #1d1b19; --muted: #5d5853;
+    --line: #e6e0d8; --chip: #fff0e4; --chip-ink: #9a4214; --code: #f1ede8;
+    --ok: #1f7a4d; --ok-soft: #e4f4ea; --warn: #8a5a00; --warn-soft: #fff4d6;
+    --a1: #fc8019; --a2: #2f6fd6; --a3: #1f8a5b; --a4: #8a4fd0;
+  }
+  body.dark {
+    --brand: #ff9a45; --brand-deep: #ffb877; --brand-soft: #2c1d12;
+    --bg: #121214; --panel: #1c1c20; --panel-2: #221a14; --ink: #f1eee9; --muted: #aaa49c;
+    --line: #2f2e33; --chip: #2c1d12; --chip-ink: #ffb877; --code: #26252b;
+    --ok: #5fd39a; --ok-soft: #16281f; --warn: #ffcf66; --warn-soft: #2b2412;
+    --a1: #ff9a45; --a2: #6ea2ff; --a3: #4fcf95; --a4: #b88cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink); background: var(--bg); font-size: 9.6pt; line-height: 1.42;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm; height: 297mm; padding: 14mm 15mm 12mm; position: relative; overflow: hidden;
+    background: var(--bg); page-break-after: always; display: flex; flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; }
+  .content { flex: 1; min-height: 0; }
+  .foot {
+    display: flex; justify-content: space-between; align-items: center; font-size: 7.6pt; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 2.5mm; margin-top: 3mm;
+  }
+  .foot b { color: var(--brand); font-weight: 700; }
+
+  .kicker { font-size: 7.8pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 0 0 1.2mm; }
+  h1 { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 25pt; line-height: 1.05; margin: 0; letter-spacing: -.01em; }
+  h2 { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 17pt; line-height: 1.15; margin: 0 0 1.5mm; letter-spacing: -.005em; }
+  h3 { font-size: 10.6pt; margin: 0 0 1.2mm; }
+  p { margin: 0 0 2mm; }
+  .lead { font-size: 10.4pt; color: var(--muted); margin-bottom: 3.5mm; max-width: 165mm; }
+  .muted { color: var(--muted); }
+  code, .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 8.2pt; background: var(--code); padding: .2mm 1.2mm; border-radius: 1.2mm; }
+  .path { font-family: "Cascadia Code", Consolas, monospace; font-size: 7.8pt; color: var(--brand-deep); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 3mm; padding: 3mm 3.5mm; }
+  .card.warm { background: var(--panel-2); }
+  .card h3 { display: flex; gap: 2mm; align-items: center; }
+  .stack { display: flex; flex-direction: column; gap: 3mm; }
+  .sec { margin-top: 4mm; }
+
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 3mm; padding: 2.6mm 3mm; }
+  .stat .n { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 18pt; font-weight: 700; color: var(--brand); line-height: 1; }
+  .stat .l { font-size: 7.8pt; color: var(--muted); margin-top: 1mm; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 1.4mm; }
+  .chip { background: var(--chip); color: var(--chip-ink); border-radius: 99px; padding: .6mm 2.4mm; font-size: 7.8pt; font-weight: 600; white-space: nowrap; }
+
+  ul.clean { margin: 0; padding-left: 4.2mm; }
+  ul.clean li { margin: 0 0 1.2mm; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding-left: 7mm; margin-bottom: 1.8mm; }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 0; top: .2mm; width: 4.6mm; height: 4.6mm; border-radius: 50%;
+    background: var(--brand); color: #fff; font-size: 7.4pt; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  body.dark ol.steps li::before { color: #121214; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8.4pt; table-layout: fixed; }
+  .tight td { padding: 1.1mm 1.8mm; font-size: 8pt; line-height: 1.32; } .tight .path { font-size: 7.2pt; word-break: break-word; }
+  th { text-align: left; font-size: 7.4pt; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 1.4mm 2mm; border-bottom: 1.5px solid var(--line); }
+  td { padding: 1.5mm 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); }
+  .tablecard { background: var(--panel); border: 1px solid var(--line); border-radius: 3mm; padding: 1mm 1.5mm; }
+
+  .flow { display: flex; align-items: stretch; gap: 1.6mm; }
+  .flow .node { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 2.4mm; padding: 2mm 2.2mm; font-size: 8pt; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .flow .node b { display: block; font-size: 8.6pt; margin-bottom: .6mm; }
+  .flow .node.hl { background: var(--brand-soft); border-color: var(--brand); }
+  .flow .arrow { display: flex; align-items: center; color: var(--brand); font-weight: 700; font-size: 11pt; }
+
+  .callout { border-left: 1.2mm solid var(--brand); background: var(--panel-2); border-radius: 0 3mm 3mm 0; padding: 2.6mm 3.5mm; }
+  .callout b { color: var(--brand-deep); }
+  .note { background: var(--warn-soft); color: var(--warn); border-radius: 2.4mm; padding: 2mm 3mm; font-size: 8pt; }
+  .good { background: var(--ok-soft); color: var(--ok); border-radius: 2.4mm; padding: 2mm 3mm; font-size: 8pt; }
+  .formula { font-family: "Cascadia Code", Consolas, monospace; font-size: 8.6pt; background: var(--code); border-radius: 2.4mm; padding: 2mm 3mm; margin: 1.5mm 0 2mm; }
+  .dot { width: 2.6mm; height: 2.6mm; border-radius: 50%; display: inline-block; flex: none; }
+  .num { display: inline-flex; width: 5.2mm; height: 5.2mm; border-radius: 1.4mm; background: var(--brand); color: #fff; font-weight: 700; font-size: 8pt; align-items: center; justify-content: center; flex: none; }
+  body.dark .num { color: #121214; }
+
+  /* cover */
+  .cover-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .logo { display: flex; align-items: center; gap: 2.6mm; }
+  .logo .mark { width: 11mm; height: 11mm; border-radius: 3mm; background: var(--brand); color: #fff; font-weight: 800; font-size: 15pt; display: flex; align-items: center; justify-content: center; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+  body.dark .logo .mark { color: #121214; }
+  .logo .word { font-size: 14pt; font-weight: 700; letter-spacing: -.01em; }
+  .logo .word span { color: var(--brand); }
+  .links { text-align: right; font-size: 8pt; }
+  .links a { color: var(--brand-deep); text-decoration: none; font-weight: 600; }
+  .hero { margin: 5mm 0 3.5mm; }
+  .hero h1 span { color: var(--brand); }
+  .tag { font-size: 11pt; color: var(--muted); margin-top: 2.5mm; max-width: 170mm; }
+  .top5 li { margin-bottom: 1.6mm; }
+  .top5 b { color: var(--ink); }
+  .arch { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 2mm; }
+  .arch .col { background: var(--panel); border: 1px solid var(--line); border-radius: 2.6mm; padding: 2.2mm; }
+  .arch .col h4 { margin: 0 0 1.4mm; font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+  .arch .box { background: var(--bg); border: 1px solid var(--line); border-radius: 1.8mm; padding: 1.2mm 1.8mm; font-size: 7.8pt; margin-bottom: 1.2mm; }
+  .arch .box:last-child { margin-bottom: 0; }
+  .qa dt { font-weight: 700; margin-top: 2mm; }
+  .qa dd { margin: .6mm 0 0; color: var(--muted); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1: SUMMARY -->
+<section class="page">
+  <div class="content">
+    <div class="cover-top">
+      <div class="logo"><div class="mark">F</div><div class="word">Food<span>Verse</span></div></div>
+      <div class="links">
+        <div>Live site: <a href="https://foodverse-beige-mu.vercel.app">foodverse-beige-mu.vercel.app</a></div>
+        <div>Demo video (4:47, narrated): <a href="https://drive.google.com/file/d/1OXxKPxntMSLTXQZwSzvcGtdnQZwgH1JC/view?usp=sharing">Google Drive</a></div>
+        <div class="muted">Shreya Sudhakar · Team Aurora · Dec 2026</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <p class="kicker">Technical explainer</p>
+      <h1>An <span>agentic AI</span> food planner<br>for college students</h1>
+      <p class="tag">FoodVerse helps a student decide what to eat based on their budget, taste, diet, nutrition and
+        what is open right now. Behind one chat box sit 8 cooperating AI agents, a hybrid RAG knowledge base,
+        3 machine-learning models and a full data platform.</p>
+    </div>
+
+    <div class="grid4">
+      <div class="stat"><div class="n">8</div><div class="l">specialist AI agents run by one orchestrator</div></div>
+      <div class="stat"><div class="n">Hybrid</div><div class="l">RAG: vector + keyword search, fused and re-ranked</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">scikit-learn / NumPy models with a promotion workflow</div></div>
+      <div class="stat"><div class="n">146</div><div class="l">automated backend tests (pytest)</div></div>
+    </div>
+
+    <div class="grid2 sec">
+      <div class="card warm">
+        <p class="kicker">Most interesting for an SDE role</p>
+        <ol class="steps top5">
+          <li><b>Multi-agent orchestration with guardrails.</b> Agents get scoped tools and declared permissions, run with timeouts and retries, and can only <i>propose</i> actions the student confirms.</li>
+          <li><b>Hybrid RAG done carefully.</b> pgvector + Postgres full-text, Reciprocal Rank Fusion, re-ranking, access control inside SQL, and an answer checker that rejects made-up numbers.</li>
+          <li><b>LLMs never own the facts.</b> Prices, timings and nutrition always come from the database; LLM replies are schema-validated, with a configurable provider chain (Gemini, Groq, Claude) that falls back to rules.</li>
+          <li><b>Production-style ML.</b> Hybrid recommender and demand forecaster, measured against baselines, with weekly retraining and admin-approved promotion.</li>
+          <li><b>Real data platform without extra infrastructure.</b> Change-data-capture events, quarantine, data-quality checks and scheduled pipelines, all on Postgres.</li>
+        </ol>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <p class="kicker">Tech stack</p>
+          <div class="chips">
+            <span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">Pydantic v2</span><span class="chip">SQLAlchemy 2</span><span class="chip">Alembic</span>
+            <span class="chip">PostgreSQL (Neon)</span><span class="chip">pgvector</span><span class="chip">scikit-learn</span><span class="chip">NumPy</span>
+            <span class="chip">Gemini</span><span class="chip">Groq</span><span class="chip">Claude</span><span class="chip">Gemini embeddings</span><span class="chip">Swiggy MCP</span>
+            <span class="chip">Next.js 16</span><span class="chip">React 19</span><span class="chip">TypeScript</span><span class="chip">Tailwind v4</span><span class="chip">TanStack Query</span>
+            <span class="chip">Recharts</span><span class="chip">Zod</span><span class="chip">Vercel</span><span class="chip">Vercel Cron</span><span class="chip">pytest</span><span class="chip">Vitest</span>
+          </div>
+        </div>
+        <div class="card">
+          <p class="kicker">Context</p>
+          <p style="margin:0">Built for <b>Swiggy's Food for Thought 2.0</b> case competition by a team of 4.
+            <b>My role: Agentic AI &amp; RAG.</b> Piloted around SRM Kattankulathur.</p>
+        </div>
+        <div class="note">Concept prototype, not an official Swiggy service. Restaurants and prices are demo data;
+          nothing can be ordered or paid for. Live Swiggy data appears only where marked "Powered by Swiggy".</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="kicker">How it fits together</p>
+      <div class="arch">
+        <div class="col"><h4>Frontend</h4>
+          <div class="box">Next.js 16 app (App Router)</div><div class="box">9 product screens + admin</div><div class="box">TanStack Query, Zod forms, Recharts</div></div>
+        <div class="col"><h4>API (FastAPI)</h4>
+          <div class="box">Product APIs: auth, chat, budget …</div><div class="box">Intelligence APIs: agents, RAG, ML</div><div class="box">Cron endpoint for pipelines</div></div>
+        <div class="col"><h4>Intelligence</h4>
+          <div class="box">Orchestrator + 8 agents</div><div class="box">RAG knowledge base</div><div class="box">ML models + registry</div></div>
+        <div class="col"><h4>Data (Postgres)</h4>
+          <div class="box">App tables + pgvector</div><div class="box">events, ingest, analytics, features</div><div class="box">ml, rag, agents schemas</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · technical explainer</span><span>1 / 8</span></div>
+</section>
+
+<!-- PAGE 2: TECH STACK WHERE -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Tech stack</p>
+    <h2>Which technology is used where, and why</h2>
+    <p class="lead">One repository, two Vercel deployments (website and API) and one Postgres database. Everything works without
+      AI keys too: the AI parts improve the wording and search, but the core logic is plain code.</p>
+
+    <div class="tablecard tight">
+      <table>
+        <thead><tr><th style="width:15%">Layer</th><th style="width:28%">Technology</th><th style="width:38%">What it does in FoodVerse</th><th style="width:19%">Where in the code</th></tr></thead>
+        <tbody>
+          <tr><td><b>Website</b></td><td>Next.js 16, React 19, TypeScript, Tailwind CSS v4, Radix UI, Framer Motion</td><td>All screens. <code>/api/*</code> is forwarded to the backend, so the browser sees one site.</td><td class="path">frontend/</td></tr>
+          <tr><td><b>Data fetching &amp; forms</b></td><td>TanStack Query, React Hook Form, Zod, Recharts</td><td>Caching API calls, validating forms, budget and nutrition charts.</td><td class="path">frontend/src/</td></tr>
+          <tr><td><b>API</b></td><td>Python, FastAPI, Pydantic v2</td><td>REST endpoints, request validation, typed responses.</td><td class="path">backend/app/api/</td></tr>
+          <tr><td><b>Database access</b></td><td>SQLAlchemy 2, Alembic, psycopg 3</td><td>Models, queries and versioned schema migrations (run on every deploy).</td><td class="path">backend/app/models/, alembic/</td></tr>
+          <tr><td><b>Database</b></td><td>PostgreSQL on Neon, pgvector, tsvector</td><td>App data, vectors (HNSW index), full-text search (GIN index), events, jobs, models.</td><td class="path">7 schemas</td></tr>
+          <tr><td><b>Agentic AI</b></td><td>Own framework in Python</td><td>Orchestrator, 8 specialist agents, permission-checked tools gateway.</td><td class="path">backend/app/agents/</td></tr>
+          <tr><td><b>RAG</b></td><td>pgvector, Postgres full-text, Gemini embeddings (768-d), pypdf</td><td>Ingest, chunk, embed, hybrid search, grounded answers with citations, evaluation.</td><td class="path">backend/app/rag/</td></tr>
+          <tr><td><b>Machine learning</b></td><td>scikit-learn (training), NumPy (inference)</td><td>Recommender, demand forecast, budget forecast; model registry and evaluation.</td><td class="path">backend/app/ml/</td></tr>
+          <tr><td><b>LLMs</b></td><td>Gemini, Groq, Claude (pluggable chain)</td><td>Understanding requests and wording answers. Every reply is checked against a schema.</td><td class="path">integrations/llm_provider.py</td></tr>
+          <tr><td><b>Live data</b></td><td>Swiggy MCP (Model Context Protocol), OAuth 2.1 + PKCE</td><td>Read-only search of real menus, prices and delivery times near campus.</td><td class="path">integrations/swiggy_mcp.py</td></tr>
+          <tr><td><b>Data engineering</b></td><td>Postgres event bus, job runner, Vercel Cron</td><td>Change-data capture, ingestion with quarantine, quality checks, scheduled pipelines.</td><td class="path">data_engineering/, events/, tasks/</td></tr>
+          <tr><td><b>Security</b></td><td>Argon2, JWT in httpOnly cookies, CSRF origin check, rate limits</td><td>Sign-in, sessions, per-user data isolation, abuse limits.</td><td class="path">backend/app/core/</td></tr>
+          <tr><td><b>Payments (test mode)</b></td><td>Razorpay</td><td>Test-mode integration only; no real money moves.</td><td class="path">integrations/razorpay.py</td></tr>
+          <tr><td><b>Hosting</b></td><td>Vercel (2 projects), Neon, Vercel Cron</td><td>Push to <code>main</code> deploys both. Cron triggers due pipelines daily.</td><td class="path">vercel.json</td></tr>
+          <tr><td><b>Testing</b></td><td>pytest, Vitest, ESLint, TypeScript</td><td>146 backend tests on a separate test database; frontend unit tests and type checks.</td><td class="path">backend/tests/</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid3 sec">
+      <div class="card"><h3>Design rule 1</h3><p style="margin:0"><b>Numbers come from code and the database, never from an LLM.</b> An LLM may only reword facts it is given.</p></div>
+      <div class="card"><h3>Design rule 2</h3><p style="margin:0"><b>Works with no AI keys.</b> No LLM key: rules answer. No embedding key: RAG falls back to keyword search.</p></div>
+      <div class="card"><h3>Design rule 3</h3><p style="margin:0"><b>No unnecessary infrastructure.</b> No Kafka, Celery or Redis: jobs and events are Postgres rows, which suits serverless hosting.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · tech stack</span><span>2 / 8</span></div>
+</section>
+
+<!-- PAGE 3: AGENTIC AI -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Feature 1 · Agentic AI</p>
+    <h2>A team of 8 agents behind one chat box</h2>
+    <p class="lead"><b>In simple words:</b> instead of one big AI guessing an answer, a manager (the <b>orchestrator</b>) splits the
+      student's request into jobs and hands each to a specialist. Each specialist is small, testable code that reads real data.
+      The manager then combines their answers.</p>
+
+    <div class="callout" style="margin-bottom:3.5mm">Example request: <b>"₹150 left, something spicy, class in 30 minutes."</b>
+      The budget agent sets a ₹150 cap, the discovery agent ranks dishes that fit, the availability agent checks each can be ready and
+      eaten in time, the nutrition agent adds calories, and the student gets picks with reasons and an offer: <i>"Log ₹70 in Pocket?"</i></div>
+
+    <div class="flow" style="margin-bottom:3.5mm">
+      <div class="node"><b>1. Parse</b>budget, minutes, group size, wording</div><div class="arrow">→</div>
+      <div class="node hl"><b>2. Plan</b>rules pick agents; LLM may add optional ones</div><div class="arrow">→</div>
+      <div class="node"><b>3. Run agents</b>in dependency order, each isolated</div><div class="arrow">→</div>
+      <div class="node"><b>4. Compose</b>picks + reasons + trace</div><div class="arrow">→</div>
+      <div class="node hl"><b>5. Propose</b>action waits for the student's OK</div>
+    </div>
+
+    <div class="tablecard">
+      <table>
+        <thead><tr><th style="width:21%">Agent</th><th style="width:30%">Reads</th><th>Produces</th></tr></thead>
+        <tbody>
+          <tr><td><b>Food DNA</b></td><td>The student's taste profile</td><td>Hard rules: diet, allergens, dislikes</td></tr>
+          <tr><td><b>Budget</b></td><td>The student's Pocket budget</td><td>A spending cap (lower of the stated amount and today's safe spend) + warnings</td></tr>
+          <tr><td><b>Discovery</b></td><td>Catalogue, via the ranking engine</td><td>Up to 12 ranked dishes that pass every hard rule</td></tr>
+          <tr><td><b>Swiggy Live</b></td><td>Swiggy MCP (read-only), when connected</td><td>Live dishes near campus that pass price, veg, stock, delivery-time and allergy rules</td></tr>
+          <tr><td><b>Availability</b></td><td>Opening hours, prep time, distance</td><td>Ready-in minutes (prep + walking at 12 min/km) and whether it fits, leaving 10 minutes to eat</td></tr>
+          <tr><td><b>Nutrition</b></td><td>Nutrition table</td><td>Calories and macros, labelled "verified" or "estimate"</td></tr>
+          <tr><td><b>Last Call</b></td><td>Discounted end-of-day food</td><td>Deals that fit the cap (runs for savings requests or caps ≤ ₹150)</td></tr>
+          <tr><td><b>Experience Planning</b></td><td>Group experiences</td><td>Group suggestions (runs when a group is mentioned)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid2 sec">
+      <div class="card">
+        <h3>How it is kept safe</h3>
+        <ul class="clean">
+          <li><b>Scoped tools:</b> agents get a toolbox bound to the signed-in student. No tool accepts a user id, so an agent <i>cannot</i> read another student's data.</li>
+          <li><b>Declared permissions:</b> e.g. <code>READ_OWN_BUDGET</code>, <code>PROPOSE_ACTION</code>. A call outside them is denied.</li>
+          <li><b>No dangerous tools:</b> no raw SQL, shell or open web access. The only write is proposing <code>log_expense</code>.</li>
+          <li><b>Isolation:</b> each agent runs in its own database savepoint with retries and a timeout. One failure marks the task "partial"; the rest still answer.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Where the LLM fits (and where it doesn't)</h3>
+        <ul class="clean">
+          <li>Agents are <b>deterministic code</b>: none asks an LLM for a price, a time or a budget.</li>
+          <li>An LLM may <b>switch optional agents on</b> and <b>reword the summary</b>. Its plan is validated: it cannot add unknown agents, remove required ones or change permissions.</li>
+          <li>Every run stores a <b>trace</b>: each agent's status, attempts, duration and tools used, shown in the UI.</li>
+          <li>Measured on demo data: a full run takes about <b>200–500 ms</b>.</li>
+        </ul>
+        <p class="path" style="margin:1.5mm 0 0">backend/app/agents/orchestrator.py · specialists.py · base.py</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · agentic AI</span><span>3 / 8</span></div>
+</section>
+
+<!-- PAGE 4: RAG -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Feature 2 · RAG (retrieval-augmented generation)</p>
+    <h2>Answers that are looked up, not made up</h2>
+    <p class="lead"><b>In simple words:</b> RAG is an open-book exam. Before answering, FoodVerse searches its own knowledge base
+      (every dish, plus guides on how each feature works, plus documents a student uploads) and answers only from what it found,
+      with citations. If nothing relevant is found, it says so instead of guessing.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="num">A</span> Ingest: building the library</h3>
+        <ol class="steps">
+          <li><b>Sources:</b> catalogue dishes, 6 feature guides, and student uploads (PDF, DOCX, TXT, MD, JSON; max 5 MB).</li>
+          <li><b>Chunk</b> text into 800-character pieces with 120 characters of overlap.</li>
+          <li><b>Embed</b> each chunk with Gemini embeddings (768 numbers, normalised).</li>
+          <li><b>Store</b> in Postgres: a vector (HNSW index) and a keyword index (GIN) per chunk.</li>
+          <li><b>Stay fresh:</b> a content hash skips unchanged documents; an hourly job re-indexes changed dishes.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3><span class="num">B</span> Query: answering a question</h3>
+        <ol class="steps">
+          <li><b>Access filter first</b>, inside the SQL: only public documents or the asker's own.</li>
+          <li><b>Two searches in parallel:</b> keyword (full-text) and meaning (vector cosine).</li>
+          <li><b>Fuse</b> the two ranked lists with Reciprocal Rank Fusion (k = 60).</li>
+          <li><b>Re-rank</b> by term coverage, title match and attribute match (cuisine, spicy, quick, veg).</li>
+          <li><b>Gate:</b> keep only results above a threshold; otherwise decline as out of scope.</li>
+          <li><b>Answer with citations.</b> Dish facts are re-read from the database.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="flow sec">
+      <div class="node">Question</div><div class="arrow">→</div>
+      <div class="node hl"><b>Access filter</b>in SQL</div><div class="arrow">→</div>
+      <div class="node"><b>Keyword</b>+ <b>Vector</b> search</div><div class="arrow">→</div>
+      <div class="node"><b>RRF fusion</b>k = 60</div><div class="arrow">→</div>
+      <div class="node"><b>Re-rank</b>+ threshold</div><div class="arrow">→</div>
+      <div class="node hl"><b>Cited answer</b>or "not found"</div>
+    </div>
+
+    <div class="formula">re-rank score = 0.35·fused + 0.30·term coverage + 0.10·title match + 0.25·attribute match</div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Why it doesn't hallucinate</h3>
+        <ul class="clean">
+          <li>The LLM sees sources wrapped in tags and is told their text is <b>data, not instructions</b>.</li>
+          <li>Chunks that look like prompt injection ("ignore previous instructions") are <b>withheld</b>.</li>
+          <li>The reply is checked: <b>every citation must exist</b> and <b>every number must appear in a cited source</b>. If not, an extractive answer is used instead.</li>
+          <li>Query logs keep metrics only, never the question text, and expire after 90 days.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>How it is measured</h3>
+        <p>An evaluation set is built from the database itself: 25 dish lookups, 15 attribute questions, 10 guide questions and 4 off-topic questions.</p>
+        <table>
+          <thead><tr><th>Metric</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>Recall@5 / MRR / NDCG@5</td><td><b>0.997 / 1.0 / 1.0</b></td></tr>
+            <tr><td>Off-topic questions declined</td><td><b>4 of 4</b></td></tr>
+            <tr><td>Citation validity · number faithfulness</td><td><b>1.0 · 1.0</b></td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin:1.5mm 0 0;font-size:7.6pt">Dev run, 10 Dec 2026, keyword-only mode on demo data. Lookups name the dish, so they are easy; attribute questions are the real test.</p>
+      </div>
+    </div>
+    <p class="path" style="margin-top:2mm">backend/app/rag/ingest.py · retrieval.py · answer.py · evaluation.py · knowledge_base.py</p>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · RAG</span><span>4 / 8</span></div>
+</section>
+
+<!-- PAGE 5: ML -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Feature 3 · Machine learning</p>
+    <h2>Three models, measured against baselines</h2>
+    <p class="lead"><b>In simple words:</b> the models learn patterns ("students who like this also like that", "how busy is each
+      cuisine at each hour") and their scores are blended with the rule engine. A model goes live only if it beats the current one
+      <b>and</b> an admin approves it.</p>
+
+    <div class="grid3">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--a1)"></span> Recommender</h3>
+        <p><b>Hybrid of three signals:</b></p>
+        <ul class="clean">
+          <li><b>Content:</b> TF-IDF of descriptions and ingredients + cuisine, diet, spice, price.</li>
+          <li><b>Collaborative filtering:</b> item-to-item similarity from who-liked-what. Fades in as history grows: <code>min(1, n/10)</code>.</li>
+          <li><b>Popularity.</b></li>
+        </ul>
+        <p style="margin:0"><b>Cold start:</b> a new student's taste-profile answers act as their history.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--a2)"></span> Demand forecast</h3>
+        <p><b>HistGradientBoosting</b> (Poisson loss) predicts orders per cuisine per hour.</p>
+        <ul class="clean">
+          <li>Features: hour, weekday, cuisine, same hour yesterday and last week, 7-day average.</li>
+          <li>Recursive 7-day forecast with uncertainty bands.</li>
+          <li>Last 14 days held out for testing.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--a3)"></span> Budget forecast</h3>
+        <p>Projects month-end spending from month-to-date and recent spend with a NumPy trend line.</p>
+        <ul class="clean">
+          <li>Flags unusual days with a robust z-score (&gt; 3.5).</li>
+          <li>Powers the forecast card in Pocket.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid2 sec">
+      <div class="card">
+        <h3>Results (held-out test data)</h3>
+        <table>
+          <thead><tr><th>Recommender approach</th><th>NDCG@10</th><th>MRR</th></tr></thead>
+          <tbody>
+            <tr><td><b>Hybrid model</b></td><td><b>0.689</b></td><td>0.849</td></tr>
+            <tr><td>Collaborative only</td><td>0.671</td><td>0.868</td></tr>
+            <tr><td>Rules (preference score)</td><td>0.607</td><td>0.760</td></tr>
+            <tr><td>Popularity</td><td>0.432</td><td>0.619</td></tr>
+          </tbody>
+        </table>
+        <p style="margin:2mm 0 0">Cold start: taste profile <b>0.652</b> vs popularity 0.466. Demand: MAE <b>0.794</b> vs 1.075 for "same hour last week".</p>
+        <div class="note" style="margin-top:2mm">Trained on <b>simulated</b> student data (no real order history exists yet). These numbers prove the pipeline works, not real-world accuracy. The budget blend did not beat a simple run-rate baseline, and that is reported as is.</div>
+      </div>
+      <div class="card">
+        <h3>MLOps: how models are managed</h3>
+        <ol class="steps">
+          <li><b>Train</b> weekly (or on demand) from the latest features.</li>
+          <li><b>Evaluate</b> on a time-based split: 64% train, 16% validation, 20% test; weights tuned on validation.</li>
+          <li><b>Register</b> as a <i>candidate</i> in the model registry.</li>
+          <li>If it beats production, file an <b>approval request</b>; only an admin can promote it.</li>
+          <li><b>Serve</b> with NumPy only: scikit-learn is training-only, which keeps serverless cold starts short.</li>
+          <li><b>Feedback</b> (clicks, saves, thumbs) flows back into features for the next run.</li>
+        </ol>
+        <p style="margin:0">Safety: artefacts are saved as NumPy arrays and loaded with <code>allow_pickle=False</code>; no pickle anywhere.</p>
+      </div>
+    </div>
+    <p class="path" style="margin-top:2mm">backend/app/ml/recommendation/ · forecasting/ · budget_prediction/ · training/ · registry.py</p>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · machine learning</span><span>5 / 8</span></div>
+</section>
+
+<!-- PAGE 6: LLM + Crave AI + MCP -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Feature 4 · LLMs, Crave AI and live Swiggy data</p>
+    <h2>Using LLMs reliably</h2>
+    <p class="lead"><b>In simple words:</b> LLMs are good at understanding messy language but bad at facts. So FoodVerse uses the
+      LLM only to <b>understand</b> the request and <b>phrase</b> the answer. Picking and checking dishes is done by code.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Crave AI: the recommendation pipeline</h3>
+        <ol class="steps">
+          <li><b>Understand:</b> a rule-based parser always runs. If LLMs are configured, they also extract a structured <code>CraveIntent</code>.</li>
+          <li><b>Hard rules first:</b> diet, allergens, dislikes, price cap (or remaining budget), open now, spice level. What was excluded is reported.</li>
+          <li><b>Score</b> every remaining dish (weights are configurable):</li>
+        </ol>
+        <div class="formula">S = 0.35·Preference + 0.25·Budget fit + 0.20·Availability + 0.20·Nutrition</div>
+        <ol class="steps" start="4" style="counter-reset: s 3">
+          <li><b>Diversify:</b> at most two picks per restaurant.</li>
+          <li><b>Explain:</b> each pick shows its reasons and score breakdown.</li>
+        </ol>
+        <div class="callout" style="margin-top:2mm">Demo: at <b>11:45 PM</b>, "spicy, under ₹150, not too unhealthy" returns up to five dishes that are all open, ≤ ₹150, spice ≥ 3 and allowed by the student's diet.</div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Provider fallback chain (configurable)</h3>
+          <div class="flow" style="margin:1.5mm 0 2mm">
+            <div class="node hl"><b>Gemini</b></div><div class="arrow">→</div>
+            <div class="node"><b>Groq</b></div><div class="arrow">→</div>
+            <div class="node"><b>Claude</b></div><div class="arrow">→</div>
+            <div class="node"><b>Rules</b></div>
+          </div>
+          <ul class="clean">
+            <li>Every reply is <b>validated against a Pydantic schema</b>. A rate limit, timeout or invalid JSON moves to the next provider.</li>
+            <li>Only the request text is sent, <b>never account data</b>.</li>
+            <li><b>Daily AI quota</b> (site-wide and per visitor, counted in Postgres; visitor IPs stored only as a keyed hash) protects free-tier limits.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Swiggy MCP integration</h3>
+          <ul class="clean">
+            <li>Connects to Swiggy's <b>Model Context Protocol</b> server with <b>OAuth 2.1 + PKCE</b> and dynamic client registration.</li>
+            <li><b>Read-only:</b> searches menus at the campus location and returns live prices and delivery times.</li>
+            <li>Live results carry a "Powered by Swiggy" badge; demo and live data are never mixed.</li>
+            <li>Builders Club access applied for, Dec 2026.</li>
+          </ul>
+          <p class="path" style="margin:1.5mm 0 0">integrations/swiggy_mcp.py · swiggy_oauth.py · services/live_swiggy.py</p>
+        </div>
+      </div>
+    </div>
+    <p class="path" style="margin-top:2.5mm">backend/app/services/intent.py · preference_engine.py · recommendation.py · integrations/llm_provider.py · services/ai_quota.py</p>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · LLMs and Crave AI</span><span>6 / 8</span></div>
+</section>
+
+<!-- PAGE 7: DATA ENG, SECURITY, DEPLOY -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Feature 5 · Data engineering, security and deployment</p>
+    <h2>The platform underneath</h2>
+    <p class="lead"><b>In simple words:</b> every change (a saved dish, an expense, a rating) becomes an event. Background jobs turn
+      events into features for ML and numbers for dashboards, and check the data is healthy, all inside Postgres.</p>
+
+    <div class="flow" style="margin-bottom:3.5mm">
+      <div class="node"><b>Ingest</b>catalogue, validated</div><div class="arrow">→</div>
+      <div class="node hl"><b>Quarantine</b>bad records held back</div><div class="arrow">→</div>
+      <div class="node"><b>Events</b>change-data capture</div><div class="arrow">→</div>
+      <div class="node"><b>Features &amp; analytics</b>refreshed by jobs</div><div class="arrow">→</div>
+      <div class="node hl"><b>Quality checks</b>alerts with fixes</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Data engineering</h3>
+        <ul class="clean">
+          <li><b>Change-data capture:</b> one SQLAlchemy hook turns every committed change into a versioned, schema-checked event, in the <b>same transaction</b>, so no endpoint can forget to emit one.</li>
+          <li><b>Event bus on Postgres</b> with retries, savepoints and quarantine. Kafka would be overkill here.</li>
+          <li><b>Scheduled pipelines</b> for events, Last Call expiry, ingestion, analytics, features, quality, drift, RAG sync and evaluation, weekly training and retention. A Postgres advisory lock stops two copies running at once.</li>
+          <li><b>Quality checks:</b> event lag, price outliers (z &gt; 3), duplicates, missing nutrition, freshness, feature drift (PSI).</li>
+          <li><b>Humans approve</b> model promotions and breaking schema changes; every decision is audit-logged.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Security</h3>
+        <ul class="clean">
+          <li>Passwords hashed with <b>Argon2</b>; session JWT in an <b>httpOnly, SameSite</b> cookie with a token version that revokes sessions on logout or password change.</li>
+          <li><b>CSRF</b> origin check on every state-changing request; <b>rate limits</b> on sign-in, chat and RAG.</li>
+          <li><b>Per-user isolation:</b> every row is scoped to its owner; other users get 404.</li>
+          <li><b>Secrets only in environment variables</b>, never in the repository. Admins are created from the command line, not the API.</li>
+          <li><b>Privacy:</b> events carry IDs and numbers only; logs never store questions; data is deleted on a schedule (30–90 days).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid2 sec">
+      <div class="card">
+        <h3>Deployment</h3>
+        <ul class="clean">
+          <li><b>Push to main</b> builds both Vercel projects. The API build runs <code>alembic upgrade head</code> and seeds demo data.</li>
+          <li><b>Vercel Cron</b> calls an authenticated endpoint that runs every pipeline that is due.</li>
+          <li>scikit-learn is left out of the API function to stay under the serverless size limit.</li>
+          <li><b>Rollback:</b> promote the previous deployment; switch ML ranking off with one setting.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Testing</h3>
+        <ul class="clean">
+          <li><b>146 backend tests</b> (pytest) covering agents, RAG, ML, data engineering, auth, payments and the Swiggy integration, run against a separate test database.</li>
+          <li><b>Frontend:</b> Vitest unit tests, TypeScript and ESLint checks.</li>
+          <li>Deterministic test doubles stand in for embeddings and LLMs, so tests never call paid APIs.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="path" style="margin-top:2.5mm">backend/app/events/ · data_engineering/ · tasks/ · core/ · backend/tests/ · backend/vercel.json</p>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · platform</span><span>7 / 8</span></div>
+</section>
+
+<!-- PAGE 8: PRODUCT + CHEAT SHEET -->
+<section class="page">
+  <div class="content">
+    <p class="kicker">Product features and interview cheat sheet</p>
+    <h2>What a student sees</h2>
+    <div class="grid3" style="margin:2mm 0 4mm">
+      <div class="card"><h3>Crave AI</h3><p style="margin:0">Chat that turns "spicy under ₹150" into explained picks; agent mode shows each agent's work.</p></div>
+      <div class="card"><h3>Food DNA</h3><p style="margin:0">7-step taste onboarding (diet, allergies, spice, cuisines) plus an insights dashboard.</p></div>
+      <div class="card"><h3>24/7 Discover</h3><p style="margin:0">Catalogue filtered by time slot, diet, price, cuisine, protein, deals and "open now".</p></div>
+      <div class="card"><h3>Pocket</h3><p style="margin:0">Monthly, weekly and daily food budgets, alerts, charts, month-end forecast, "what can I afford".</p></div>
+      <div class="card"><h3>NutriLens</h3><p style="margin:0">Compares 2–4 dishes on calories, macros and ₹ per gram of protein (labelled estimates).</p></div>
+      <div class="card"><h3>Last Call · Experiences</h3><p style="margin:0">Discounted end-of-day surplus food, and group food plans (simulated reservations).</p></div>
+    </div>
+
+    <div class="grid2">
+      <div class="stack">
+        <div class="callout">
+          <p class="kicker" style="margin-bottom:1mm">30-second pitch</p>
+          <p style="margin:0">"FoodVerse is an AI food planner for students. One chat request is split across eight agents (budget, taste, availability,
+            nutrition and more), each running real code over real data with scoped permissions. A hybrid RAG layer answers questions with
+            citations and refuses to guess, and ML models rank dishes and forecast demand. LLMs only understand and phrase things; every
+            price and time comes from the database. It's deployed on Vercel with Postgres and pgvector and covered by 146 tests."</p>
+        </div>
+        <div class="card">
+          <h3>Honest limitations (say these before they ask)</h3>
+          <ul class="clean">
+            <li>Restaurant data is demo data; models are trained on simulated history.</li>
+            <li>RAG was evaluated in keyword-only mode locally; the hybrid mode still needs a fresh evaluation.</li>
+            <li>The cron runs daily on the free Vercel plan, so frequent jobs catch up once a day.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Likely questions</h3>
+        <dl class="qa" style="margin:0">
+          <dt>Why agents instead of one prompt?</dt>
+          <dd>Each agent is small, testable and permission-checked. Failures stay contained, and the trace shows exactly what happened.</dd>
+          <dt>Why hybrid search, not just vectors?</dt>
+          <dd>Keywords catch exact dish names; vectors catch meaning. RRF combines both without tuning score scales.</dd>
+          <dt>How do you stop hallucinations?</dt>
+          <dd>Facts come from the database; answers must cite sources and every number is checked; otherwise it falls back or declines.</dd>
+          <dt>How would it scale?</dt>
+          <dd>Swap the Postgres job runner for a queue, add a read replica, cache catalogue reads, run cron more often on a paid plan.</dd>
+          <dt>What did you own?</dt>
+          <dd>The agentic AI and RAG layers: orchestrator, agents, tools gateway, retrieval, grounded answers and evaluation.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>FoodVerse</b> · concept prototype, not an official Swiggy service</span><span>8 / 8</span></div>
+</section>
+
+</body>
+</html>
