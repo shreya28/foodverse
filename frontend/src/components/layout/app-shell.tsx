@@ -12,12 +12,13 @@ import { cn } from "@/lib/format";
 import { useMe, useMeta } from "@/lib/queries";
 import { useMounted } from "@/lib/use-mounted";
 import { Modal } from "@/components/ui/dialog";
+import { Munchi } from "@/components/munchi/munchi";
 import { DemoClockControl } from "./demo-clock-control";
 import { ACCOUNT_LINKS, isActive, MOBILE_TABS, MODULES } from "./nav-config";
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("group inline-flex items-center gap-2", className)} aria-label="FoodVerse home">
+    <Link href="/" className={cn("group inline-flex items-center gap-2", className)} aria-label="FoodVerse home" data-tour="logo">
       <span className="grid size-9 place-items-center rounded-xl bg-brand-500 text-white shadow-brand transition-transform duration-200 group-hover:-rotate-6">
         <UtensilsCrossed className="size-[18px]" strokeWidth={2.4} />
       </span>
@@ -51,7 +52,7 @@ function UserMenu() {
 
   return (
     <DM.Root>
-      <DM.Trigger className="grid size-9 place-items-center rounded-full bg-ink-900 text-xs font-bold text-white transition-transform hover:scale-105" aria-label="Account menu">
+      <DM.Trigger className="grid size-9 place-items-center rounded-full bg-ink-900 text-xs font-bold text-white transition-transform hover:scale-105" aria-label="Account menu" data-tour="account">
         {initials || "·"}
       </DM.Trigger>
       <DM.Portal>
@@ -93,6 +94,7 @@ function HeaderSearch() {
   return (
     <form
       role="search"
+      data-tour="search"
       className="relative hidden w-full max-w-xs lg:block"
       onSubmit={(e) => {
         e.preventDefault();
@@ -126,6 +128,7 @@ function ModuleNav() {
               key={m.href}
               href={m.href}
               aria-current={active ? "page" : undefined}
+              data-tour={`nav-${m.href.slice(1)}`}
               className={cn("relative flex h-11 shrink-0 items-center gap-1.5 px-3 text-[13px] font-semibold transition-colors", active ? "text-ink-900" : "text-ink-500 hover:text-ink-900")}
             >
               <m.icon className={cn("size-4", active ? "text-brand-500" : "")} aria-hidden />
@@ -150,7 +153,7 @@ function MobileNav() {
           {MOBILE_TABS.map((t) => {
             const active = isActive(pathname, t.href);
             return (
-              <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 py-2 text-2xs font-semibold", active ? "text-brand-600" : "text-ink-500")}>
+              <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tour={`nav-${t.href.slice(1)}`} className={cn("flex flex-col items-center gap-0.5 py-2 text-2xs font-semibold", active ? "text-brand-600" : "text-ink-500")}>
                 <t.icon className="size-5" aria-hidden />
                 {t.label}
               </Link>
@@ -208,7 +211,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <div className="ml-auto flex items-center gap-2">
             <HeaderSearch />
-            <DemoClockControl />
+            <span data-tour="demo-clock" className="contents">
+              <DemoClockControl />
+            </span>
             <UserMenu />
           </div>
         </div>
@@ -245,6 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
       <MobileNav />
+      <Munchi />
     </div>
   );
 }

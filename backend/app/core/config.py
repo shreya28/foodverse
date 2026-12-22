@@ -46,6 +46,19 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-20b"
+    # Munchi, the site companion. MUNCHI_PROVIDERS is its fallback order; providers without a key
+    # (or, for Ollama, without OLLAMA_BASE_URL) are skipped. An admin can override the order at runtime.
+    munchi_providers: str = "gemini,xai,openrouter,groq,ollama"
+    xai_api_key: str | None = None
+    xai_model: str = "grok-4-fast-non-reasoning"
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "openrouter/auto"
+    ollama_base_url: str | None = None  # e.g. http://127.0.0.1:11434 on a developer's computer
+    ollama_model: str = "llama3.2"
+    munchi_timeout_seconds: float = 25.0
+    munchi_daily_limit: int = 300  # Munchi messages answered by an LLM per day, whole site
+    munchi_visitor_daily_limit: int = 30  # per visitor IP (hashed)
+
     # Daily AI budget, counted in Crave AI messages (each message makes at most two LLM calls) and
     # reset at midnight IST. After a limit is reached, answers come from the rule-based engine.
     ai_daily_limit: int = 200  # whole site

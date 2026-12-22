@@ -463,6 +463,7 @@ from app.models.data import (  # noqa: E402,F401
 
 from app.models.ml import ModelVersion  # noqa: E402,F401
 from app.models.agents import AgentAction, AgentStep, AgentTask  # noqa: E402,F401
+from app.models.munchi import MunchiConversation, MunchiMessage, MunchiSetting  # noqa: E402,F401
 from app.models.rag import KnowledgeChunk, KnowledgeDocument, RagEvalRun, RagQueryLog  # noqa: E402,F401
 from app.events.capture import install as _install_capture  # noqa: E402
 

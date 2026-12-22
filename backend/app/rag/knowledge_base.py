@@ -82,7 +82,9 @@ def sync_guides(db: Session) -> dict:
 
 
 def sync_all(db: Session) -> dict:
-    return {"catalogue": sync_catalogue(db), "guides": sync_guides(db)}
+    from app.munchi.knowledge import sync_site
+
+    return {"catalogue": sync_catalogue(db), "guides": sync_guides(db), "site": sync_site(db)}
 
 
 def counts(db: Session) -> dict:

@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import auth, crave_ai, experiences, food_discovery, food_dna, last_call, nutrition, payments, pocket, students
+from app.api import auth, crave_ai, experiences, food_discovery, food_dna, last_call, munchi, nutrition, payments, pocket, students
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.api.v1 import admin as v1_admin
@@ -73,11 +73,12 @@ async def csrf_origin_check(request: Request, call_next):
     return response
 
 
-for r in (auth, students, food_dna, food_discovery, crave_ai, pocket, nutrition, last_call, experiences, payments):
+for r in (auth, students, food_dna, food_discovery, crave_ai, pocket, nutrition, last_call, experiences, payments, munchi):
     app.include_router(r.router)
 for r in (v1_health, v1_events, v1_admin, v1_data_admin, v1_ml, v1_rag, v1_agents):
     app.include_router(r.router)
 app.include_router(v1_admin.internal)
+app.include_router(munchi.admin)
 app.include_router(v1_data_admin.student)
 
 

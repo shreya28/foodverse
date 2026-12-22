@@ -76,6 +76,9 @@ def _filters(category: str | None, cuisine: str | None, max_price: float | None)
     if category:
         sql += " AND d.category = :category"
         params["category"] = category
+    else:
+        # Munchi's documents about the website itself are only searched when asked for by name.
+        sql += " AND d.category <> 'site'"
     if cuisine:
         sql += " AND d.metadata->>'cuisine' = :cuisine"
         params["cuisine"] = cuisine
