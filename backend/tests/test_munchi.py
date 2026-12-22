@@ -331,3 +331,36 @@ def test_keepalive_fills_silence():
 
     out = list(_with_keepalive(slow(), every=0.1))
     assert out[0] == "a" and out[-1] == "b" and ": keep-alive\n\n" in out
+
+
+def test_offline_excerpt_keeps_prose_and_ends_on_a_sentence():
+    from app.munchi.orchestrator import _excerpt
+
+    content = ("In simple words: a manager splits the request into jobs and hands each to a specialist. "
+               "Each specialist is small, testable code.\n\nWhere a student sees it\n\n"
+               "1. Parse budget\n\n→\n\n2. Plan rules\n\n"
+               "The agent mode of Crave AI shows the picks, notes and a trace with one row per agent. " * 3)
+    out = _excerpt(content, limit=260)
+    assert "Where a student sees it" not in out
+    assert "→" not in out and "1. Parse" not in out
+    assert out.startswith("In simple words")
+    assert out.rstrip().endswith(".") and len(out) <= 260
+    assert "\n\n" in out  # paragraphs stay separate
+
+
+def test_site_docs_resync_when_files_change(client, monkeypatch):
+    from app.core.database import SessionLocal
+    from app.models import MunchiSetting
+    from app.munchi import knowledge
+
+    with SessionLocal() as db:
+        knowledge.ensure_synced(db)
+        first = db.get(MunchiSetting, knowledge.FINGERPRINT_KEY).value["hash"]
+        calls = []
+        monkeypatch.setattr(knowledge, "sync_site", lambda d: calls.append(1) or {})
+        knowledge.ensure_synced(db)
+        assert calls == []  # unchanged files: no work
+        monkeypatch.setattr(knowledge, "fingerprint", lambda: "changed")
+        knowledge.ensure_synced(db)
+        assert calls == [1]
+        assert db.get(MunchiSetting, knowledge.FINGERPRINT_KEY).value["hash"] == "changed" != first

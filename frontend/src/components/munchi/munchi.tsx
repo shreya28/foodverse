@@ -302,7 +302,7 @@ export function Munchi() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            className="fixed inset-x-2 bottom-2 top-16 z-[60] flex flex-col overflow-hidden rounded-[28px] border border-[#f6d3c0] bg-[#fffaf4] shadow-[0_30px_80px_-20px_rgba(120,50,30,0.45)] md:inset-x-auto md:bottom-24 md:right-6 md:top-auto md:h-[min(640px,calc(100dvh-11rem))] md:w-[400px]"
+            className="fixed inset-x-2 bottom-2 top-16 z-[60] flex flex-col overflow-hidden rounded-[28px] border border-[#f6d3c0] bg-[#fffaf4] shadow-[0_30px_80px_-20px_rgba(120,50,30,0.45)] md:inset-x-auto md:bottom-24 md:right-6 md:top-auto md:h-[min(640px,max(calc(100dvh_-_11rem),min(480px,calc(100dvh_-_7rem))))] md:w-[400px]"
             onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           >
             <header className="flex items-center gap-2.5 bg-gradient-to-r from-[#ffe0cc] via-[#ffd9e1] to-[#e9e1ff] px-4 py-3">
@@ -471,8 +471,8 @@ export function Munchi() {
                 </button>
               )}
             </form>
-            <p className="bg-white/80 px-4 pb-2 text-center text-[10.5px] text-[#a0817a]">
-              Munchi explains FoodVerse from its verified guide and can make mistakes. Don&apos;t share personal details.
+            <p className="truncate bg-white/80 px-4 pb-2 text-center text-[10.5px] text-[#a0817a]" title="Munchi explains FoodVerse from its verified guide and can make mistakes. Don't share personal details.">
+              Munchi can make mistakes. Please don&apos;t share personal details.
             </p>
           </motion.section>
         )}

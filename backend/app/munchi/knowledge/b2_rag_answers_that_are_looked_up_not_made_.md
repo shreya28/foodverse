@@ -64,11 +64,11 @@ Part 3 · Writing the answer without hallucinating
 
 Dish facts are re-read from the database (price, diet, spice, prep time), never taken from chunk text.
 
-If an LLM writes the answer, sources are wrapped in tags and it is told their text is data, not instructions .
+If an LLM writes the answer, sources are wrapped in tags and it is told their text is data, not instructions.
 
 Chunks that look like prompt injection (e.g. "ignore previous instructions") are withheld from the LLM entirely.
 
-The LLM's reply is checked: every citation must point to a retrieved source and every number must appear in a cited source . If either check fails, the reply is thrown away and an extractive answer (built from the sources directly) is returned instead.
+The LLM's reply is checked: every citation must point to a retrieved source and every number must appear in a cited source. If either check fails, the reply is thrown away and an extractive answer (built from the sources directly) is returned instead.
 
 Query logs keep only metrics (latency, counts, whether grounded), never the question text, and are deleted after 90 days.
 
@@ -76,7 +76,7 @@ Part 4 · How it is measured
 
 An evaluation set is generated from the database itself: 25 dish lookups, 15 attribute questions (cuisine, spicy, quick, veg),
 
-10 guide questions and 4 off-topic questions. It runs from the admin dashboard, the API or a weekly pipeline, and results are stored in rag.eval_runs .
+10 guide questions and 4 off-topic questions. It runs from the admin dashboard, the API or a weekly pipeline, and results are stored in rag.eval_runs.
 
 Question type Cases Precision@5 Recall@5 MRR NDCG@5
 
@@ -94,6 +94,6 @@ How to talk about these numbers honestly: they come from a local run on 10 Decem
 
 Lookup questions name the dish, so they are easy; attribute questions are the real test. Precision@5 of 0.2 on lookups is the maximum possible, because each has exactly one right answer among five results. Hybrid mode (with vectors, as in production) has not yet been evaluated.
 
-Where: backend/app/rag/ : loaders.py , chunking.py , embeddings.py , knowledge_base.py (sync), retrieval.py , answer.py , evaluation.py ; guides in rag/knowledge/*.md
+Where: backend/app/rag/ : loaders.py, chunking.py, embeddings.py, knowledge_base.py (sync), retrieval.py, answer.py, evaluation.py; guides in rag/knowledge/*.md
 
-API: POST /api/v1/rag/query (30 a minute) · /rag/documents (upload, list, delete) · GET /rag/health · admin: /rag/reindex , /rag/metrics , /rag/evaluate
+API: POST /api/v1/rag/query (30 a minute) · /rag/documents (upload, list, delete) · GET /rag/health · admin: /rag/reindex, /rag/metrics, /rag/evaluate

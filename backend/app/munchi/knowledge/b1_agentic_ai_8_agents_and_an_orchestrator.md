@@ -1,10 +1,10 @@
 # Agentic AI: 8 agents and an orchestrator
 
-In simple words: instead of one big AI guessing an answer, a manager (the orchestrator ) splits the student's request into jobs and hands each job to a specialist. Each specialist is small, testable code that reads real data. The manager then combines their answers into picks, reasons and an offer, and shows exactly which specialist did what.
+In simple words: instead of one big AI guessing an answer, a manager (the orchestrator) splits the student's request into jobs and hands each job to a specialist. Each specialist is small, testable code that reads real data. The manager then combines their answers into picks, reasons and an offer, and shows exactly which specialist did what.
 
 Where a student sees it
 
-The agent mode of Crave AI (page /crave-ai/agents ). The student types a request; the screen shows the picks, notes (for example "no South Indian dish fit your budget and time"), and a trace : one row per agent with its status, attempts, duration and the tools it used. At the end it may offer: "Log ₹70 in Pocket?"
+The agent mode of Crave AI (page /crave-ai/agents ). The student types a request; the screen shows the picks, notes (for example "no South Indian dish fit your budget and time"), and a trace: one row per agent with its status, attempts, duration and the tools it used. At the end it may offer: "Log ₹70 in Pocket?"
 
 How a request is handled, step by step
 
@@ -28,13 +28,13 @@ How a request is handled, step by step
 
 Parse. Rules pull out the stated budget ("₹150 left"), the minutes available ("class in 30 minutes"), the group size and words like "cheap" or "deal".
 
-Plan. Rules always schedule Food DNA, Budget, Discovery, Availability and Nutrition. Last Call is added for savings requests or budgets of ₹150 or less; Experience Planning for groups; Swiggy Live when a Swiggy connection exists. If an LLM is configured and the student is within the AI quota, an LLM planning prompt may add optional agents or fill in missing numbers. Its plan is checked: it can add optional agents but cannot remove required ones .
+Plan. Rules always schedule Food DNA, Budget, Discovery, Availability and Nutrition. Last Call is added for savings requests or budgets of ₹150 or less; Experience Planning for groups; Swiggy Live when a Swiggy connection exists. If an LLM is configured and the student is within the AI quota, an LLM planning prompt may add optional agents or fill in missing numbers. Its plan is checked: it can add optional agents but cannot remove required ones.
 
 Run. Agents run in a fixed dependency order (Food DNA and Budget first, because Discovery needs their rules and cap). Each runs inside its own database savepoint with retries and a timeout.
 
 Compose. A template builds the summary from the agents' facts. If the plan came from the LLM, the LLM may reword that summary, and the screen labels which happened.
 
-Propose. If there is a pick, the result carries a proposed action, log_expense , that expires if not confirmed. Nothing is written to Pocket until the student clicks confirm.
+Propose. If there is a pick, the result carries a proposed action, log_expense, that expires if not confirmed. Nothing is written to Pocket until the student clicks confirm.
 
 The 8 agents
 
@@ -64,7 +64,7 @@ Agents never touch the database directly. They receive a Tools object already bo
 
 Declared permissions
 
-Each agent declares what it may do: READ_CATALOGUE , READ_OWN_PROFILE , READ_OWN_BUDGET , READ_OWN_HISTORY , SEARCH_KNOWLEDGE , READ_LIVE_SWIGGY , PROPOSE_ACTION . A call outside them is denied and not retried.
+Each agent declares what it may do: READ_CATALOGUE, READ_OWN_PROFILE, READ_OWN_BUDGET, READ_OWN_HISTORY, SEARCH_KNOWLEDGE, READ_LIVE_SWIGGY, PROPOSE_ACTION. A call outside them is denied and not retried.
 
 Isolation and failure handling
 
@@ -76,6 +76,6 @@ Transparency without leaking internals: the trace shows each agent's status, att
 
 Measured behaviour (demo data): for "₹150 left, spicy, South Indian, class in 30 minutes", a full run took about 200–500 ms and picked a ₹70 dish ready in about 12 minutes, with a note that no South Indian dish fit.
 
-Where: backend/app/agents/orchestrator.py (parse, plan, run, compose) · specialists.py (the 8 agents) · base.py and the tools gateway (permissions, scoped tools) · API backend/app/api/v1/agents.py · tables agents.tasks , agents.steps , agents.actions
+Where: backend/app/agents/orchestrator.py (parse, plan, run, compose) · specialists.py (the 8 agents) · base.py and the tools gateway (permissions, scoped tools) · API backend/app/api/v1/agents.py · tables agents.tasks, agents.steps, agents.actions
 
 API: POST /api/v1/agents/orchestrate · GET /api/v1/agents (registry) · POST /api/v1/agents/actions/{id}/confirm or /decline

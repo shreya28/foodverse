@@ -18,6 +18,6 @@ The team and my role
 
 Team Aurora, 4 members, for Swiggy's Food for Thought 2.0 case competition
 
-(submitted 19 December 2026). My role: Agentic AI & RAG : the orchestrator, the agents, the tools gateway, retrieval, grounded answers and their evaluation. Teammates: Prayag Priyadarshan Dash (Backend), Mohammed Faizan Ansari (ML & Data),
+(submitted 19 December 2026). My role: Agentic AI & RAG: the orchestrator, the agents, the tools gateway, retrieval, grounded answers and their evaluation. Teammates: Prayag Priyadarshan Dash (Backend), Mohammed Faizan Ansari (ML & Data),
 
 Anushka Dutta (Frontend).

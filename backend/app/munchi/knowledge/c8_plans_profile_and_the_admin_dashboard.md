@@ -1,8 +1,8 @@
 # Plans, Profile and the Admin dashboard
 
-Plans & saved ( /orders ): the student's reservations, bookings and saved dishes. Profile ( /profile ): account details, password change and the about/disclaimer text.
+Plans & saved (/orders ): the student's reservations, bookings and saved dishes. Profile (/profile ): account details, password change and the about/disclaimer text.
 
-Admin / Intelligence dashboard ( /admin ): visible only to admin accounts (others get a 404, as if it doesn't exist). It shows:
+Admin / Intelligence dashboard (/admin ): visible only to admin accounts (others get a 404, as if it doesn't exist). It shows:
 
 Pipelines: health of every scheduled job, run history, Run and Retry buttons.
 
@@ -16,7 +16,7 @@ RAG: knowledge base health, re-index, query metrics, run evaluation.
 
 Audit log: every admin action, recorded.
 
-Admin accounts are created only from the command line against the database ( python -m app.cli create-admin ), never through the website or API.
+Admin accounts are created only from the command line against the database (python -m app.cli create-admin ), never through the website or API.
 
 Where: frontend/src/app/(app)/admin/ · backend/app/api/v1/admin.py · table admin_audit_log
 

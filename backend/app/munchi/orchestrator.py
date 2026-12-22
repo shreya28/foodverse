@@ -188,6 +188,35 @@ def _sources_text(sources: list[Source], briefs: list[Brief]) -> str:
     return "\n\n".join(parts) if parts else "(none: answer only small talk, or say you are not sure)"
 
 
+_SENTENCE_END = re.compile(r"(?<=[.!?])[\"”’)]?\s+")
+
+
+def _excerpt(content: str, limit: int = 420) -> str:
+    """Whole prose paragraphs from a passage, ending on a full sentence.
+
+    Guide passages also hold subheadings, table cells and diagram boxes; joined together they read as
+    one run-on line, so only real sentences (a paragraph ending in . ! or ?) are quoted.
+    """
+    paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n", content)]
+    prose = [p for p in paragraphs if len(p) >= 60 and re.search(r"[.!?][\"”’)]?$", p) and "→" not in p]
+    out: list[str] = []
+    used = 0
+    for p in prose:
+        if used + len(p) <= limit:
+            out.append(p)
+            used += len(p)
+            continue
+        kept = ""
+        for sentence in _SENTENCE_END.split(p):
+            if used + len(kept) + len(sentence) + 1 > limit:
+                break
+            kept = f"{kept} {sentence}".strip()
+        if kept:
+            out.append(kept)
+        break
+    return "\n\n".join(out)
+
+
 def _offline_answer(plan: Plan, sources: list[Source], briefs: list[Brief], page: str | None) -> str:
     """A grounded answer without any LLM: a friendly line plus the best passages, quoted with citations."""
     if plan.intent == "chat":
@@ -199,10 +228,9 @@ def _offline_answer(plan: Plan, sources: list[Source], briefs: list[Brief], page
     else:
         lines.append("Here's what my notes say 📒 (I'm answering from FoodVerse's verified guide right now):")
     for s in sources[:2]:
-        snippet = re.sub(r"\s+", " ", s.content).strip()
-        if len(snippet) > 420:
-            snippet = snippet[:420].rsplit(" ", 1)[0] + "…"
-        lines.append(f"\n**{s.heading or s.title}**: {snippet} [{s.ref}]")
+        snippet = _excerpt(s.content)
+        if snippet:
+            lines.append(f"\n**{s.heading or s.title}**\n\n{snippet} [{s.ref}]")
     for b in briefs:
         cat = b.facts.get("catalogue")
         if cat:

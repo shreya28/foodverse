@@ -26,7 +26,6 @@ export function Logo({ className }: { className?: string }) {
         <span className="block text-2xs font-semibold uppercase tracking-[0.16em] text-ink-500">Swiggy</span>
         <span className="block font-display text-lg font-extrabold tracking-tight">FoodVerse</span>
       </span>
-      <span className="ml-1 hidden rounded-full border border-sand-300 px-2 py-0.5 text-2xs font-semibold text-ink-500 sm:inline">Concept</span>
     </Link>
   );
 }

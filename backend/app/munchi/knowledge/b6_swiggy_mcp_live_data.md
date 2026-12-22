@@ -2,9 +2,9 @@
 
 In simple words: MCP (Model Context Protocol) is a standard way for AI apps to call outside tools. Swiggy offers MCP servers to approved builders. FoodVerse connects to them read-only to search real menus, prices and delivery times near campus.
 
-Sign-in: python -m app.mcp_login registers FoodVerse as an OAuth client (Dynamic Client Registration), opens Swiggy's own phone + OTP page, and receives the code on localhost:8765/callback using OAuth 2.1 with PKCE. The token is stored outside the repo ( ~/.foodverse/swiggy_mcp_token.json ) and refreshed automatically.
+Sign-in: python -m app.mcp_login registers FoodVerse as an OAuth client (Dynamic Client Registration), opens Swiggy's own phone + OTP page, and receives the code on localhost:8765/callback using OAuth 2.1 with PKCE. The token is stored outside the repo (~/.foodverse/swiggy_mcp_token.json) and refreshed automatically.
 
-Turning it on: DATA_MODE=mcp . The header then reads "Live Swiggy + demo data".
+Turning it on: DATA_MODE=mcp. The header then reads "Live Swiggy + demo data".
 
 What uses it: the Swiggy Live agent (whose picks lead the result) and a "Live on Swiggy near campus" section in Crave AI chat. Searches use the campus location, never a student's saved Swiggy addresses.
 

@@ -7,6 +7,7 @@ hybrid search instead of carrying the whole website in a prompt. Normal FoodVers
 category "site"; Munchi asks for it by name.
 """
 
+import hashlib
 import re
 import uuid
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.models.munchi import MunchiSetting
 from app.models.rag import KnowledgeDocument
 from app.rag.ingest import upsert_document
 from app.rag.loaders import load
@@ -80,13 +82,32 @@ def sync_site(db: Session) -> dict:
     return stats
 
 
+FINGERPRINT_KEY = "site_docs"
+
+
+def fingerprint() -> str:
+    """A hash of every site document, so a deploy that edits them is noticed."""
+    h = hashlib.sha256()
+    for path in sorted(DOCS.glob("*.md")):
+        h.update(path.name.encode())
+        h.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()
+
+
 def ensure_synced(db: Session) -> None:
-    """Index the site documents the first time Munchi needs them (later syncs run in the RAG pipeline)."""
+    """Index the site documents when Munchi first needs them, and again after a deploy changes them."""
+    current = fingerprint()
+    setting = db.get(MunchiSetting, FINGERPRINT_KEY)
     have = db.scalar(select(func.count()).select_from(KnowledgeDocument).where(
         KnowledgeDocument.category == CATEGORY, KnowledgeDocument.status == "indexed")) or 0
-    if have < len(list(DOCS.glob("*.md"))):
-        sync_site(db)
-        db.commit()
+    if setting is not None and setting.value.get("hash") == current and have >= len(list(DOCS.glob("*.md"))):
+        return
+    sync_site(db)
+    if setting is None:
+        db.add(MunchiSetting(key=FINGERPRINT_KEY, value={"hash": current}))
+    else:
+        setting.value = {"hash": current}
+    db.commit()
 
 
 def retrieve(db: Session, query: str, user_id: uuid.UUID, k: int = 4) -> list[Source]:
@@ -113,7 +134,7 @@ def read_file(stem: str) -> str:
 
 
 def page_paragraph(path: str) -> str:
-    """The site-map paragraph describing one page, e.g. the '24/7 Discover ( /discover ): ...' line."""
+    """The site-map paragraph describing one page, e.g. the '24/7 Discover (/discover): ...' line."""
     text = read_file("m2_site_map_and_navigation")
-    m = re.search(rf"^[^\n]*\( {re.escape(path)} \)[^\n]*$", text, re.MULTILINE)
+    m = re.search(rf"^[^\n]*\(\s*{re.escape(path)}\s*\)[^\n]*$", text, re.MULTILINE)
     return m.group(0).strip() if m else ""

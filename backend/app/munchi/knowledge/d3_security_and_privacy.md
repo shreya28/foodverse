@@ -2,9 +2,9 @@
 
 Accounts and sessions
 
-Passwords hashed with Argon2 .
+Passwords hashed with Argon2.
 
-Session JWT in an httpOnly, SameSite cookie ( fv_session ), so page scripts can't read it.
+Session JWT in an httpOnly, SameSite cookie (fv_session ), so page scripts can't read it.
 
 A token_version on each user revokes all sessions on logout or password change.
 
@@ -18,7 +18,7 @@ Pydantic validates every input.
 
 Data isolation
 
-Every row is scoped to its owner; other users get 404 , not 403, so they can't even learn it exists.
+Every row is scoped to its owner; other users get 404, not 403, so they can't even learn it exists.
 
 Agents' tools are bound to the signed-in student.
 
